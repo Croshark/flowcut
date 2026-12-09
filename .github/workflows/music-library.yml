@@ -1,0 +1,35 @@
+name: Download CC0 music library
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sync_music.py"
+      - "music/catalog.json"
+      - ".github/workflows/music-library.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync-audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download 30 CC0 MP3 tracks
+        run: python scripts/sync_music.py
+      - name: Commit and push MP3 assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add music/tracks
+          if git diff --cached --quiet; then
+            echo "No new music files."
+          else
+            git commit -m "Add 30 locally hosted CC0 MP3 tracks"
+            git push
+          fi
