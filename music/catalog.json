@@ -422,5 +422,6 @@
       "downloadUrl": "https://raw.githubusercontent.com/7etsuo/anvil/main/anvil/assets/audio/music/waking_the_devil.mp3",
       "featured": false
     }
-  ]
+  ],
+  "release": "0.3.0"
 }
