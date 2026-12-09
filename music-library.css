@@ -1,0 +1,14 @@
+
+.flow-library{margin:16px 0;padding:14px;border:1px solid #46583a;background:linear-gradient(120deg,#1b2520,#1c1e26);border-radius:14px}
+.lib-controls{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin:12px 0}
+.lib-controls input,.lib-controls select{width:100%;min-width:0;font-size:13px}
+.library-brief{font-size:12px;color:#aab8a7;padding:8px 0}
+.library-tracks{max-height:350px;overflow:auto;display:grid;gap:7px;overscroll-behavior:contain}
+.library-track{display:grid;grid-template-columns:37px minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px;border:1px solid #343d37;border-radius:10px;background:#1a2220}
+.library-track strong{font-size:13px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.library-track small{font-size:11px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.library-track button{font-size:12px;padding:8px;min-height:36px}
+.library-track .preview-btn{width:37px;padding:7px;color:var(--lime)}
+.library-track .use-btn{background:var(--lime);color:#101216;border-color:var(--lime)}
+.flow-library a{color:var(--lime)}
+@media(max-width:440px){.lib-controls{grid-template-columns:1fr}.library-track{grid-template-columns:34px minmax(0,1fr) auto;gap:5px}}
