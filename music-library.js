@@ -6,7 +6,7 @@ if(!pane)return;
 const wrap=document.createElement('section');
 wrap.className='flow-library';
 wrap.innerHTML='<div class="sectionhead"><h3>🎧 PARKOUR MUSIC LIBRARY</h3><span class="tag">30 × CC0</span></div><div class="lib-controls"><input id="musicSearch" type="search" placeholder="Hľadať skladbu, autora..." aria-label="Hľadať hudbu"><select id="musicGenre" aria-label="Hudobný žáner"><option value="">Všetky žánre</option></select></div><div class="library-brief" id="libraryBrief">Otvor sekciu Hudba pre načítanie skladieb.</div><div id="libraryTracks" class="library-tracks"></div><p class="smallnote">30 skladieb s licenciou CC0. Skladba sa vloží do projektu až po kliknutí na Použiť. <a href="./music/LICENSES.md" target="_blank" rel="noopener">Autori a licencie</a>.</p>';
-const musicLabel=document.getElementById('musicLabel');musicLabel.after(wrap);
+const musicLabel=document.getElementById('musicLabel');pane.append(wrap);
 const uiEl=id=>document.getElementById(id);
 const player=new Audio();player.preload='none';
 let catalog=[],playingTrack=null,loaded=false;
@@ -45,6 +45,7 @@ function render(){
  if(!found.length){const p=document.createElement('p');p.className='smallnote';p.textContent='Žiadna skladba nezodpovedá vyhľadávaniu.';list.append(p)}
 }
 async function preview(song){
+ if(typeof stopAudioTrim==='function')stopAudioTrim();
  if(playingTrack===song.id&&!player.paused){player.pause();render();return}
  player.pause();playingTrack=song.id;
  player.onerror=null;
@@ -60,7 +61,7 @@ async function preview(song){
 player.onended=()=>{playingTrack=null;render()};
 async function selectSong(song){
  if(busy||playing){status('Najprv zastav aktuálny náhľad alebo export.',true);return}
- player.pause();busy=true;lock();
+ player.pause();if(typeof checkpoint==='function')checkpoint();busy=true;lock();
  uiEl('libraryBrief').textContent='Sťahujem '+song.title+'…';
  try{
   let resp=await fetch(local(song)).catch(()=>null);
@@ -73,7 +74,7 @@ async function selectSong(song){
   await audio();
   const buffer=await ac.decodeAudioData(await file.arrayBuffer());
   stopMusic();music={file,duration:buffer.duration};musicBuffer=buffer;
-  musicSettings.musicOffset=0;musicSettings.musicAt=0;
+  musicSettings.musicOffset=0;musicSettings.musicEnd=0;musicSettings.musicAt=0;
   status('Pridaná skladba: '+song.title+' ('+song.artist+'). Ulož projekt, aby hudba ostala v zariadení.');
  }catch(e){status('Hudbu nemožno vložiť: '+e.message,true)}
  finally{busy=false;uiEl('libraryBrief').textContent=countText();ui()}
