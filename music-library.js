@@ -81,6 +81,10 @@ async function selectSong(song){
 }
 uiEl('musicSearch').addEventListener('input',render);
 uiEl('musicGenre').addEventListener('change',render);
-for(const button of document.querySelectorAll('[data-tab="music"]'))button.addEventListener('click',init);
+document.addEventListener('flowcut-tool',e=>{
+ if(e.detail==='music')init();
+ else if(!player.paused){player.pause();playingTrack=null;render()}
+});
+document.addEventListener('flowcut-preview',()=>{if(!player.paused){player.pause();playingTrack=null;render()}});
 document.getElementById('jumpMusic').addEventListener('click',init);
 })();

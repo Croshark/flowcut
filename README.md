@@ -1,6 +1,27 @@
-# FLOWCUT 0.3 — Parkour Video Editor
+# FLOWCUT PRO 0.15 — Reels Studio
 
-PWA video editor v slovenčine, určený pre mobilné parkourové videá a Instagram Reels. Importuje zábery z iPhonu, vie orezávať a deliť klipy, spomaľovať video, pridávať textové titulky a miešať originálny zvuk s hudbou. Pracuje lokálne v prehliadači; fotografie a videá sa neodosielajú na server.
+[Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
+
+## Prvý zostrih
+
+1. Pridaj videá alebo fotografie. Pri parkoure nechaj pred odrazom a po dopade krátku rezervu.
+2. V **Presnom strihu** posuň kurzor, nastav **Začiatok sem** a **Koniec sem**. **Ponechať výber** zanechá zelený úsek. **Vystrihnúť výber** ho odstráni a spojí zvyšok. Pre vnútorný výber sa dá spoj vopred prehrať. **Rozdeliť** použije iba pozíciu kurzora.
+3. Vyber hudbu. V **Šablóny** vyskúšaj **Parkour Rush** na rýchle prechody, **Beat Drop** na strih podľa rytmu alebo **Afterglow** na teplý filmový vzhľad. Vyber jednotlivé zábery a posuň **Úsek v zábere** na chvíľu, ktorú chceš zachovať.
+4. Pri strihu podľa BPM môžeš tempo zadať, vyťukať alebo odhadnúť zo skladby. Odhad analyzuje najviac 32 sekúnd od začiatku vybranej časti. Skontroluj rytmus v náhľade, najmä pri zmenách tempa a pri krátkych záberoch. Fotky sa môžu predĺžiť. Videá sa automaticky neslučkujú. Režim **Celý výber** zachová zdrojový rozsah, rýchlosť určí šablóna.
+5. Stlač **Použiť šablónu**. V karte **Efekty** vieš zmeniť čas a intenzitu efektu. Pri Shockwave posuň stred vlny na miesto dopadu. Každý klip má jeden pohybový efekt, samostatný titulok a vstupný prechod.
+6. Skontroluj zostrih **Od kurzora** alebo **Od začiatku**, ulož projekt a vyber **Export → Pripraviť video pre Instagram**. Po dokončení si video prehraj a ulož cez systémové menu alebo stiahni.
+
+## Skratky
+
+V editore otvorí T presný strih, S rozdelí klip a medzerník spustí alebo zastaví prehrávanie od kurzora. V presnom strihu šípky posúvajú po snímkach, I a O nastavia hranice, S rozdelí klip a medzerník prehrá výber. Escape zatvorí náhľad bez potvrdenia.
+
+## Spracovanie a limity
+
+- Presný strih číta časové značky zdrojových snímok vrátane premenlivého FPS. Ak ich nemožno načítať alebo zdroj presiahne 60 000 paketov, použije krok podľa snímkovej frekvencie projektu. Rez sa vykoná pri renderovaní. Výsledok sa znovu kóduje.
+- PRO vytvorí MP4 s H.264 a pri projekte so zvukom aj AAC. Predvoľba Instagram nastaví 1080 × 1920, 30 FPS a automatický dátový tok. PRO potrebuje WebCodecs a vhodný videoenkodér. Pri chýbajúcom AAC sa načíta doplnok. Dlhé videá obmedzuje pamäť zariadenia. Kompatibilný režim používa MediaRecorder a podľa prehliadača vytvorí MP4 alebo WebM.
+- Duch salta AI a Neon Outline AI využívajú MediaPipe a vyžadujú PRO export. Výsledok závisí od svetla, viditeľnosti a pohybu osoby. Pri výpadku masky sa efekt na snímke vynechá. Ak sa AI efekt v klipe nevykreslí ani raz, PRO zobrazí chybu. Echo Clone je alternatíva bez rozpoznávania osoby.
+- Použitý softvér zahŕňa [Mediabunny](https://github.com/Vanilagy/mediabunny) a jeho AAC enkodér vo verzii 1.65.2, [MediaPipe](https://github.com/google-ai-edge/mediapipe) Tasks Vision 0.10.21 a model DeepLab V3. Prvé použitie týchto funkcií vyžaduje internet. Dostupné súbory sa ukladajú do vyrovnávacej pamäte prehliadača.
+- Projekty a pripravené videá sú uložené v IndexedDB na danom zariadení. Vymazanie dát prehliadača ich môže odstrániť. Finálne video si ulož aj do Fotiek alebo Súborov. Uloženie do Fotiek a zdieľanie závisí od možností zariadenia.
 
 ## Hudobná knižnica: 30 MP3 skladieb
 
@@ -18,12 +39,9 @@ GitHub Pages: Settings → Pages → Deploy from a branch → main / (root).
 
 Na iPhone otvoriť adresu v Safari → Zdieľať → Pridať na plochu. Aplikáciu možno používať aj na počítači.
 
-## Hudba, projekty, export
+## Vývoj a kontrola
 
-- Vlastné MP3/M4A/WAV importovať cez tlačidlo **Pridať hudbu**.
-- Skladbu z knižnice vybrať cez **＋ Použiť**, nastaviť hlasitosť, vstup, offset, fade-in a fade-out.
-- Projekt manuálne uložiť. Momentálne sa ukladá iba posledný projekt (IndexedDB). Vymazanie dát Safari môže vymazať projekt.
-- Export závisí od MediaRecorder podpory prehliadača; MP4 sa používa, keď je dostupné, inak WebM. Export MP4 na Safari/iPhone a zdieľanie do Instagramu ešte vyžadujú test na skutočnom zariadení.
+Spusti `python3 -m http.server 8080` v koreňovom priečinku a otvor [lokálny editor](http://localhost:8080). Príkaz `node --test tests/reels.test.js` overí strih, časovanie, zmeny šablón, prácu s fotografiami a odhad rytmu. Po zmene lokálnych súborov aktualizuj verziu cache v `sw.js`.
 
 ## Automatizácia knižnice
 

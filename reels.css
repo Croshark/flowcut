@@ -1,0 +1,146 @@
+/* Reels Studio */
+#quickTemplates { background:#1b2b24; color:var(--lime); border:1px solid #495f3b; font-size:12px; padding:6px 12px; min-height:34px }
+#reelViewer [hidden],#reelViewer [hidden] * { display:none!important }
+#cineDialog,#reelViewer { color:#f7fbff; background:#0d161f; border:1px solid #324759; box-shadow:0 24px 90px #000b; overscroll-behavior:contain }
+#cineDialog::backdrop,#reelViewer::backdrop { background:#020509cc; backdrop-filter:blur(8px) }
+#cineDialog { padding:18px; width:min(94vw,870px); max-width:94vw; max-height:90dvh }
+#cineDialog .sectionhead h2 { font-size:21px; letter-spacing:-.7px }
+#reelFilters { display:flex; gap:5px; overflow:auto; padding-bottom:14px; scrollbar-width:none }
+#reelFilters button { background:#192634; font-size:12px; padding:7px 12px; min-height:34px; border-radius:20px; color:#c6d1de; border-color:#324453 }
+#reelFilters button[aria-pressed=true] { border-color:var(--lime); background:var(--lime); color:#12200b }
+#cineGrid .cine-template,#cineFeatured .cine-template { padding:12px; border-radius:12px; background:#101a25; border-color:#354453; justify-content:flex-end; gap:5px; text-align:left }
+#cineGrid .cine-template:hover,#cineFeatured .cine-template:hover { border-color:var(--accent) }
+.cine-template[data-template]:before { background-image:linear-gradient(0deg,#06090efc 3%,#06090e94 53%,#06111a11 100%),linear-gradient(135deg,color-mix(in srgb,var(--accent) 25%,transparent),transparent 68%),var(--cover-art);background-position:center,center,center var(--crop,56%) }
+.cine-template[data-template]:after { background:var(--accent); height:2px; width:24px; border-radius:2px; top:14px; right:12px; box-shadow:0 1px 5px #090e14 }
+.cine-template[data-template] span { color:var(--accent); font-size:9px; line-height:1.2; text-shadow:0 1px 4px #000 }
+.cine-template[data-template] small { font-size:11px; color:#ced9e4; font-weight:500; line-height:1.27; min-height:2.55em }
+.cine-template[data-template="solar"]:before,.cine-template[data-template="sunset"]:before { filter:sepia(.4) saturate(1.7) }
+.cine-template[data-template="rush"]:before { transform:scale(1.22) rotate(-7deg); filter:contrast(1.22) }
+.cine-template[data-template="drop"]:before { filter:hue-rotate(43deg) contrast(1.15); transform:scale(1.1) }
+.cine-template[data-template="neontrick"]:before { filter:hue-rotate(275deg) saturate(1.6) }
+#reelViewer { width:min(94vw,810px); max-width:94vw; max-height:94vh; max-height:94dvh; padding:0; border-radius:18px; scrollbar-width:thin }
+#reelViewer[open] { display:flex; flex-direction:column; overflow:hidden }
+#reelViewer button { padding:8px 11px; min-height:38px; font-size:13px }
+.reel-head,.reel-footer,.reel-row,.reel-transport,.reel-transition { display:flex; align-items:center; justify-content:space-between; gap:10px }
+.reel-head,.reel-footer { flex:none; padding:12px 18px; border-bottom:1px solid #263541; background:#111e29 }
+.reel-head h2 { margin:0; font-size:20px; font-weight:850; letter-spacing:-.5px }
+.reel-footer { border-top:1px solid #2b3c4a; border-bottom:0 }
+#reelViewer #reelApply { padding:10px 24px; min-height:44px; font-size:14px }
+.reel-body { overflow:auto; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); align-items:start; gap:18px; padding:18px; min-height:0 }
+.reel-screen { position:sticky; top:0; min-width:0 }
+.reel-monitor { display:grid; place-items:center; background:#05080d; border-radius:12px; overflow:hidden; position:relative }
+#reelCanvas { height:min(54dvh,492px); width:auto; max-width:100%; aspect-ratio:9/16; object-fit:contain; display:block }
+#reelBadge,#reelSilent { position:absolute; top:10px; left:10px; font-size:10px; line-height:1.5; padding:3px 7px; color:#fff; background:#0009; border-radius:5px; font-weight:650 }
+#reelSilent { left:auto; right:10px }
+.reel-transport { padding-top:9px; gap:9px }
+#reelPlay { color:var(--lime); width:42px; flex:none }
+#reelViewer input[type=range] { flex:1; min-width:0; height:26px; padding:0; margin:0; accent-color:var(--lime) }
+#reelClock,#reelSlipTime { font-size:11px; font-variant-numeric:tabular-nums; white-space:nowrap; color:#cfdfec }
+#reelNote,#reelViewer small { font-size:12px; color:#aabed0; line-height:1.4; margin:0 }
+#reelNote { padding-top:8px; min-height:25px }
+#reelNote.fx-error { color:#ffb5ab }
+.reel-settings,#reelBeat { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; min-width:0 }
+#reelViewer label,.reel-transition label { display:grid; gap:5px; min-width:0; font-size:12px; color:#bcd0df }
+#reelViewer select,#reelViewer input:not([type=range]),.reel-transition select { width:100%; min-width:0; border-radius:8px; background:#192633; padding:9px; border:1px solid #324455; color:#f2f6fa; min-height:40px; font-weight:550; font-size:14px }
+.reel-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+#reelBeat { border:1px solid #344655; padding:10px; border-radius:10px; gap:8px; background:#121f29 }
+#reelTap { color:var(--lime); border-color:#465c37; background:#1b2b23 }
+#reelSlipTime { float:right }
+.reel-row { margin-top:3px; font-size:13px }
+#reelShots { display:flex; min-height:69px; gap:6px; overflow:auto; scrollbar-width:thin; padding-bottom:3px }
+#reelViewer #reelShots button { text-align:left; min-width:68px; min-height:64px; background-color:#202f3c; background-size:cover; background-position:center; padding:6px; border:2px solid #334753; border-radius:8px; text-shadow:0 1px 3px #000 }
+#reelViewer #reelShots small { display:block; font-size:10px; color:#fff; margin-top:12px }
+#reelViewer #reelShots button[aria-pressed=true] { border-color:var(--lime); color:var(--lime) }
+.reel-transition { margin-top:12px; align-items:end }
+.reel-transition label { flex:1 }
+.reel-transition button { font-size:11px; padding:6px; min-height:40px }
+#tab-fx .fx-card.active:after { content:'✓'; position:absolute; right:9px; top:9px; background:var(--lime); color:#121a11; border-radius:50%; width:20px; height:20px; text-align:center; font-size:13px; line-height:20px }
+@media(max-width:680px) {
+  #reelViewer { border-radius:14px; width:96vw; max-width:96vw; max-height:96dvh }
+  .reel-body { grid-template-columns:minmax(0,1fr); gap:12px; padding:12px }
+  .reel-screen { position:static }
+  #reelCanvas { height:clamp(170px,32dvh,350px) }
+  .reel-head,.reel-footer { padding:9px 12px }
+  .reel-head h2 { font-size:16px }
+  .reel-footer small { max-width:43%; font-size:11px!important }
+  #reelViewer #reelApply { padding:9px 14px; flex:1 }
+  #reelViewer select,#reelViewer input:not([type=range]) { font-size:16px; padding:7px 5px }
+  .reel-settings { gap:10px }
+  #reelFilters button { padding:6px 10px; font-size:11px }
+  #cineDialog { padding:13px }
+  #cineGrid .cine-template { padding:10px }
+}
+
+#cutStudio { padding:0; width:min(94vw,870px); max-width:96vw; max-height:96dvh; border:1px solid #344858; border-radius:16px; background:#0c151e; color:white; overscroll-behavior:contain }
+#cutStudio::backdrop { background:#03070bd9; backdrop-filter:blur(7px) }
+#cutStudio button { font-size:13px; padding:9px; border-radius:9px; min-height:40px }
+#cutReset { margin-left:auto }
+.cut-content { padding:16px; display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.15fr); gap:18px; align-items:center }
+.cut-picture { position:relative; background:#04090f; width:100%; overflow:hidden; border-radius:10px; text-align:center }
+#cutCanvas { height:min(62dvh,520px); max-width:100%; object-fit:contain; vertical-align:middle }
+.cut-picture span { position:absolute; top:8px; padding:5px 8px; background:#000a; font-size:11px; border-radius:5px; font-variant-numeric:tabular-nums }
+#cutLabel { left:8px } #cutCounter { right:8px }
+.cut-control { min-width:0; display:grid; gap:11px }
+.cut-control small,#cutHint { font-size:12px; color:#adbfce; line-height:1.45; margin:0 }
+.cut-controls,.cut-row,.studio-reel-controls { display:flex; align-items:center; gap:7px; justify-content:space-between }
+.cut-controls button { flex:1; min-width:0 }
+#cutPrev,#cutNext { flex:0 0 52px; font-variant-numeric:tabular-nums; color:var(--lime) }
+#cutListen,#cutReview { border-color:#476077; background:#1c3143 }
+.cut-row { font-size:12px; font-variant-numeric:tabular-nums; color:#c7d8e6 }
+#cutDuration,#cutPosition { color:var(--lime) }
+#cutFilm { position:relative; height:66px; margin:0 4px; background:#0a1018; border-radius:6px; touch-action:none }
+#cutTiles { display:flex; height:100%; overflow:hidden; border-radius:6px }
+#cutTiles img { width:12.5%; height:100%; object-fit:cover }
+.cut-selection { position:absolute; inset:0 calc(100% - var(--to)) 0 var(--from); box-shadow:0 0 0 100vw #01080dc4; clip-path:inset(0 -100vw 0 -100vw); border:2px solid var(--lime); border-inline-width:4px; border-radius:5px }
+#cutFilm { overflow:hidden }
+#cutSeek { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; background:transparent; appearance:none; cursor:ew-resize }
+#cutSeek::-webkit-slider-thumb { appearance:none; width:4px; height:66px; background:white; box-shadow:0 0 7px black }
+#cutSeek::-moz-range-thumb { width:4px; height:66px; background:white; box-shadow:0 0 7px black }
+#cutHint.fx-error { color:#ffa799 }
+#openCutStudio,#playCursor { font-size:12px; padding:6px 9px; min-height:34px }
+#openCutStudio { color:#f1f7fc; border:1px solid #435971; background:#1c2b3a }
+@media(max-width:680px){
+ #cutStudio { width:96vw }
+ #cutStudio .reel-head { padding:8px 10px; gap:6px }
+ #cutStudio .reel-head h2 { font-size:15px }
+ #cutStudio button { font-size:12px; padding:7px; min-height:38px }
+ .cut-content { grid-template-columns:minmax(0,1fr); gap:10px; padding:10px }
+ .cut-control { gap:8px }
+ #cutCanvas { height:clamp(150px,30dvh,330px) }
+ #cutFilm { height:56px }
+ .cut-row,.cut-control small { font-size:11px }
+ .cut-controls.final button { align-self:stretch }
+ .studio-preview-group>.sectionhead { gap:5px }
+ .studio-preview-group>.sectionhead select { padding:6px; font-size:12px; min-width:0 }
+ .studio-preview-group>.actions { flex-wrap:wrap }
+ .studio-preview-group>.actions button { padding:6px; font-size:12px; min-height:40px }
+}
+#fxMonitor,.fx-quick { display:none }
+@media(max-width:1023px){
+ #fxPreviewBar { display:grid; grid-template-columns:37% 1fr; gap:9px; position:sticky; top:117px; z-index:2; background:#0d1721; padding:7px; border:1px solid #33495b; border-radius:12px; align-items:center }
+ #fxMonitor { display:block; width:100%; height:clamp(112px,17vh,155px); object-fit:contain; background:#050b10; border-radius:7px }
+ #fxPreviewBar .fx-quick { display:flex; gap:5px }
+ #fxPreviewBar .fx-quick button { font-size:11px; flex:1; padding:5px; min-height:34px }
+ #fxPreviewBar #fxInlineStatus { padding:6px; margin:4px 0; font-size:11px }
+ #tab-fx .fx-controls { scroll-margin-top:260px }
+ #tab-fx .fx-card { scroll-margin-top:288px }
+}
+@media(max-height:515px){ #fxPreviewBar { position:static } }
+#reelViewer #reelTap,#reelViewer #reelDetect { font-size:12px; padding:6px; min-height:36px }
+#reelMusicInfo { color:var(--lime)!important }
+@media(max-width:1023px){ #fxPreviewBar { top:67px } .workspace .tooltabs { position:static } }
+#motionCancel { width:100%; min-height:40px; margin-top:6px; font-size:13px }
+#motionExportStatus { scroll-margin-top:8px; overflow-wrap:anywhere }
+#motionReady #finishedPreview { border:1px solid #334656 }
+#motionExport .sectionhead { position:sticky; top:-18px; z-index:2; background:#101a24; padding:8px 0 }
+@media(max-width:680px) and (min-height:650px){
+ #reelViewer .reel-body { overflow:hidden; grid-template-rows:auto minmax(0,1fr); gap:8px }
+ #reelViewer .reel-settings { overflow-y:auto; overscroll-behavior:contain; padding:3px 1px 14px; scrollbar-width:thin }
+ #reelViewer .reel-screen { border-bottom:1px solid #273744; padding-bottom:6px }
+ #reelCanvas { height:clamp(170px,29vh,300px) }
+}
+@media(max-width:680px) and (min-height:650px){
+ #reelViewer .reel-settings { min-height:0; align-self:stretch; align-content:start; grid-auto-rows:max-content; scroll-padding-block:10px }
+ #reelViewer .reel-body { overflow:clip }
+}
+#motionExportStatus { scroll-margin-top:64px }
