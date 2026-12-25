@@ -90,3 +90,16 @@ test('silence and very short selections do not invent tempo',()=>{
   assert.equal(R.detectBeat(audio),null);
   assert.equal(R.detectBeat(audio,2,3),null);
 });
+
+test('split keeps the clip song and follows elapsed playback time across speed changes',()=>{
+  const song={file:{name:'example.mp3'}};
+  const source=Object.freeze({...clip,song,songLevel:0,songOffset:3,songAge:1});
+  const parts=R.parts(source,[2,4,8,10],[2,1,.5]);
+  assert.deepEqual(parts.map(c=>c.songAge),[1,2,6]);
+  for(const c of parts){
+    assert.equal(c.song,song);
+    assert.equal(c.songLevel,0);
+    assert.equal(c.songOffset,3);
+  }
+  assert.equal(R.segment(source,5,8).songAge,4);
+});

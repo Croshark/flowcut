@@ -15,6 +15,79 @@ const uiEl=id=>document.getElementById(id);
 const player=new Audio();player.preload='none';
 let catalog=[],playingTrack=null,loaded=false;
 let personalTracks=[],personalPlaying=null,personalURL=null;
+const mix=document.createElement('section');
+mix.className='flow-library clip-mixer';
+mix.innerHTML=`
+ <div class="sectionhead"><h3>Hudba klipu</h3><span class="tag" id="mixNumber"></span></div>
+ <label>Vybraný záber<select id="mixClip"></select></label>
+ <label>Skladba pre tento záber<select id="mixSong"></select></label>
+ <button type="button" id="mixAdd">＋ Vybrať zo súborov</button>
+ <input type="file" id="mixFile" accept="audio/*,.mp3,.m4a,.wav" hidden>
+ <label>Hudba <output id="mixLevelText"></output><input type="range" min="0" max="100" id="mixLevel"></label>
+ <label>Pôvodný zvuk klipu <output id="mixSoundText"></output><input type="range" min="0" max="100" id="mixSound"></label>
+ <label>Od sekundy v skladbe<input type="number" id="mixOffset" min="0" step="0.1"></label>
+ <small id="mixHint" role="status"></small>`;
+pane.prepend(mix);
+function mixSync(){
+ const c=current();mix.hidden=!c;if(!c)return;
+ uiEl('mixNumber').textContent=(idx+1)+' / '+clips.length;
+ uiEl('mixClip').replaceChildren(...clips.map((n,i)=>new Option((i+1)+' · '+n.file.name,i,false,i===idx)));
+ const choices=[new Option(music?'Z projektu · '+music.file.name:'Podľa projektu (bez hudby)','project'),new Option('Bez hudby','mute')];
+ if(c.song)choices.push(new Option('♫ '+c.song.file.name,'own'));
+ for(const s of personalTracks)choices.push(new Option(s.title||s.name,s.id));
+ uiEl('mixSong').replaceChildren(...choices);
+ uiEl('mixSong').value=c.noSong?'mute':c.song?'own':'project';
+ for(const el of mix.querySelectorAll('input,button,select'))el.disabled=busy||playing;
+ uiEl('mixLevel').disabled||=!!c.noSong||(!c.song&&!music);
+ uiEl('mixLevel').value=(!music&&!c.song||c.noSong)?0:c.songLevel??(c.song?70:musicSettings.musicVol);
+ uiEl('mixSound').value=c.sound==='off'?0:c.clipVolume??100;
+ uiEl('mixSound').parentElement.hidden=c.kind!=='video';
+ uiEl('mixOffset').parentElement.hidden=!c.song;
+ uiEl('mixOffset').value=c.songOffset||0;
+ uiEl('mixOffset').max=Math.max(0,(c.song?.duration||0)-.05);
+ uiEl('mixHint').textContent=c.song?'Skladba sa opakuje do konca záberu.':c.noSong?'V tomto zábere je hudba vypnutá.':'Vyber vlastnú skladbu alebo nastav spoločnú hudbu nižšie.';
+ for(const id of ['mixLevel','mixSound'])uiEl(id+'Text').textContent=uiEl(id).value+' %';
+}
+const syncLock=lock;
+lock=function(){syncLock();mixSync()};
+const syncMusic=musicUI;
+musicUI=function(){syncMusic();mixSync()};
+uiEl('mixClip').onchange=e=>{if(!busy&&!playing){idx=Number(e.target.value);scrubPosition=current().start;ui();preview()}};
+async function assignSong(file){
+ const c=current();if(!c||busy||playing)return;
+ checkpoint();busy=true;lock();mixSync();
+ try{
+  await audio();const buffer=await ac.decodeAudioData(await file.arrayBuffer());
+  if(typeof WeakRef==='function')clipBuffers.set(file,new WeakRef(buffer));
+  c.song={file,duration:buffer.duration};c.noSong=false;c.songAge=0;c.songOffset=0;
+  status('Skladba priradená ku klipu '+(idx+1)+'.');
+ }catch(e){status('Skladbu sa nepodarilo načítať. Skús inú MP3.',true)}
+ finally{busy=false;ui()}
+}
+uiEl('mixSong').onchange=e=>{
+ const c=current(),id=e.target.value;if(!c||busy||playing||id==='own')return;
+ const s=personalTracks.find(item=>item.id===id);
+ if(s)return assignSong(new File([s.blob],s.name,{type:s.type||'audio/mpeg'}));
+ checkpoint();delete c.song;delete c.songLevel;delete c.songAge;delete c.songOffset;c.noSong=id==='mute';ui();
+};
+uiEl('mixAdd').onclick=()=>uiEl('mixFile').click();
+uiEl('mixFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)assignSong(f)};
+uiEl('mixOffset').onchange=e=>{
+ if(!current()?.song||busy||playing)return;checkpoint();current().songAge=0;
+ current().songOffset=Math.max(0,Math.min(+e.target.max,+e.target.value||0));ui();
+};
+for(const id of ['mixLevel','mixSound']){
+ const el=uiEl(id);
+ el.onpointerdown=()=>checkpoint();
+ el.oninput=()=>{
+  const c=current();if(!c||busy||playing)return;
+  if(id==='mixLevel')c.songLevel=+el.value;
+  else{c.clipVolume=+el.value;c.sound='on'}
+  uiEl(id+'Text').textContent=el.value+' %';
+ };
+ el.onchange=()=>ui();
+}
+mixSync();
 const personalPlayer=new Audio();personalPlayer.preload='none';
 const local=t=>'./'+t.path;
 const remote=t=>t.downloadUrl;
@@ -40,7 +113,7 @@ function render(){
  for(const song of found){
   const row=document.createElement('div');row.className='library-track';
   const play=document.createElement('button');play.type='button';play.className='preview-btn';play.title='Prehrať ukážku';
-  play.textContent=playingTrack===song.id&&!player.paused?'■':'▶';play.addEventListener('click',()=>preview(song));
+  play.textContent=playingTrack===song.id&&!player.paused?'■':'▶';play.addEventListener('click',()=>previewCatalog(song));
   const detail=document.createElement('div');
   const title=document.createElement('strong');title.textContent=(song.featured?'★ ':'')+song.title;
   const author=document.createElement('small');author.textContent=song.artist+' · '+song.genre;
@@ -50,7 +123,7 @@ function render(){
  }
  if(!found.length){const p=document.createElement('p');p.className='smallnote';p.textContent='Žiadna skladba nezodpovedá vyhľadávaniu.';list.append(p)}
 }
-async function preview(song){
+async function previewCatalog(song){
  stopPersonalPreview();renderPersonal();
  if(typeof stopAudioTrim==='function')stopAudioTrim();
  if(playingTrack===song.id&&!player.paused){player.pause();render();return}
@@ -95,6 +168,7 @@ function stopPersonalPreview(){
 }
 function personalMessage(message){uiEl('personalMusicStatus').textContent=message;}
 function renderPersonal(){
+ mixSync();
  const list=uiEl('personalTracks');list.replaceChildren();
  for(const song of personalTracks){
   const row=document.createElement('div');row.className='library-track personal-track';

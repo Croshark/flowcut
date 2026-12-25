@@ -21,3 +21,10 @@
 #musicCollection input{font-size:16px;width:100%}
 #musicCollection .library-tracks p{padding:12px;background:#1a2934;color:var(--lime);border-radius:10px;font-size:14px;font-weight:650;margin:3px 0}
 #musicCollection [role=status]{line-height:1.55}
+#tab-music .clip-mixer{display:grid;gap:12px;padding:14px;margin:0 0 18px;border:1px solid #53dbc861;border-radius:16px;background:#102527}
+#tab-music .clip-mixer [hidden],#tab-music .clip-mixer[hidden]{display:none!important}
+.clip-mixer label,.clip-mixer select,.clip-mixer input{min-width:0;width:100%;box-sizing:border-box}
+.clip-mixer label{display:block;color:#e5f6f3;font-size:13px}
+.clip-mixer output{float:right;color:#75efcf;font-weight:700}
+.clip-mixer input[type=range]{display:block;accent-color:#75efcf;margin:6px 0 0}
+.clip-mixer small{color:#b7d3cd;line-height:1.45}

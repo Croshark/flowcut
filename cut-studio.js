@@ -165,13 +165,13 @@ const CutStudio = (() => {
         const item=items[i],slot=plan[idx+i];
         const from=join&&!i?Math.max(0,slot.length-1):0;
         const to=join&&i?Math.min(slot.length,1):slot.length;
-        const at=item.start+from*item.speed;
+        const at=item.start+from*item.speed;const songBuffer=await clipBuffer(item);assert(t);
         await prepareFXPreview(item,at,t,target,project);assert(t);
         const media=await load(item,at);assert(t);
-        gain.gain.value=item.sound==='off'?0:(music?musicSettings.videoVol/100:1)*(item.clipVolume??100)/100;
+        gain.gain.value=originalLevel(item);
         v.muted=false;v.playbackRate=item.speed;
         await v.play();assert(t);
-        startMusicSegment(slot.start+from,to-from,length);
+        startMusicSegment(slot,from,to-from,length,songBuffer);
         const started=performance.now();
         while(true){
           assert(t);

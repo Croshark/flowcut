@@ -158,17 +158,19 @@ const ReelViewer = (() => {
     stop();const t=token;
     running=true;$('reelPlay').textContent='Ⅱ';$('reelPlay').setAttribute('aria-label','Pozastaviť');
     try{
-      if(music){await audio();assert(t);await prepareMusic();assert(t);monitor.gain.value=1}
+      const audible=music||timeline.some(x=>x.c.song);
+      if(audible){await audio();assert(t);await prepareMusic();assert(t);monitor.gain.value=1}
       // First play starts at the head. Scrubbing lets the user audition a cut.
       let at=position>=duration-.04 || position<.65 ? 0 : position;
       while(at<duration-1e-6){
         const item=await frameAt(at,t),c=item.c;
         assert(t);
+        const songBuffer=await clipBuffer(c);assert(t);
         const movie=c.kind==='video';
         const media=movie?v:await img(c);
         assert(t);
         if(movie){v.muted=true;v.playbackRate=c.speed;await v.play();assert(t)}
-        if(music)startMusicSegment(at,item.end-at,duration);
+        if(audible)startMusicSegment(item,at-item.start,item.end-at,duration,songBuffer);
         const start=performance.now();
         while(true){
           assert(t);
@@ -234,7 +236,7 @@ const ReelViewer = (() => {
     $('reelTitleField').firstChild.textContent=custom?'Vlastný titulok · upravíš v karte Text':'Úvodný titulok';
     phase=0;
     $('reelDetect').disabled=!music;
-    $('reelSilent').textContent=music?'Hudba projektu':'Bez zvuku';
+    $('reelSilent').textContent=music||timeline.some(x=>x.c.song)?'Hudba':'Bez zvuku';
     $('reelMusicInfo').textContent=music?'Zisti tempo z vybratej skladby alebo ho zadaj ručne.':'Pre odhad tempa pridaj skladbu v karte Hudba.';
     taps=[];$('reelTap').textContent='Ťukaj do rytmu';
     rebuild(0);

@@ -47,6 +47,7 @@
   function segment(c, start, end, speed = c.speed) {
     const n = {...c, start, end, speed, reelSource: null};
     const shift = (start - c.start) / c.speed, ratio = c.speed / speed;
+    if(c.song)n.songAge=(c.songAge||0)+shift;
     const d = length(n);
     const slice = (from, to) => {
       const a = Math.max(0, ((from || 0) - shift) * ratio);
@@ -78,6 +79,7 @@
     let elapsed=0;
     return rates.map((rate,i) => {
       const n = segment(c, points[i], points[i+1], rate);
+      if(c.song)n.songAge=(c.songAge||0)+elapsed;
       if (i) { n.transition = 'none'; n.clipFadeIn = 0; }
       if (i !== rates.length-1) n.clipFadeOut = 0;
       if (n.overlay) n.titleAge=Math.max(0,elapsed-titleStart);
