@@ -1,4 +1,4 @@
-# FLOWCUT PRO 0.23 — Reels Studio
+# FLOWCUT PRO 0.24 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
 
@@ -24,6 +24,12 @@ Flowcut ukladá potvrdené úpravy editora automaticky ako **Koncept**. Pred zat
 - Samotné **Rozdeliť** ponechá nadväzujúce časti v jednom obrazovom a zvukovom toku, kým ich neupravíš samostatne. Pre spoj bez prechodového efektu vyber **Ostrý strih**. Zvolené prechody zo šablón zostávajú aktívne.
 - Ak chceš odstrániť časť pohybu, v **Presnom strihu** označ začiatok a koniec vnútri záberu. **Prehrať spoj** ukáže sekundu pred a po vystrihnutí, ak je k dispozícii. **Doladiť spoj** porovná jas a zmenu pohybu na susedných snímkach a pri lepšej zhode posunie obe značky najviac o 0,1 s v čase projektu. Dĺžka zostáva rovnaká. Skontroluj náhľad a potvrď cez **Vystrihnúť výber** alebo použi **Vrátiť značky**.
 - Pri skoku v pôvodnom zvuku sa hlasitosť na hranách upravuje počas najviac 3 ms. Súvislá hudba pokračuje bez reštartu. Náhľad si pripravuje snímky vopred a podľa veľkosti obrazovky zníži pracovné rozlíšenie. Na presné uloženie vyber **PRO**. Snímky exportuje vo zvolenom rozlíšení aj vtedy, keď zariadenie nestíha prehrávať náhľad v reálnom čase.
+
+## Plynulý náhľad efektov
+
+V karte **Efekty** stlač **Prehrať**. Flowcut najprv pripraví ukážku vybraného efektu bez hudby (najviac 2,5 s) a prehrá ju s cieľom 30 FPS. Príprava AI môže trvať niekoľko sekúnd. Posledná ukážka zostane v pamäti 45 sekúnd od konca prehrávania. Zmena obrazu alebo časovania vyvolá nový výpočet.
+
+Aj bežný náhľad zostrihu pripravuje Duch salta AI a Neon Outline AI vopred do celkového rozsahu 120 snímok (4 sekundy efektov). Pri dlhších AI úsekoch závisí plynulosť od výkonu zariadenia. Náhľad náročných efektov používa najviac 30 FPS. Export **PRO** vždy počíta snímky v zvolenom rozlíšení a pri nastavených FPS.
 
 ## Náhľad a uloženie videa
 

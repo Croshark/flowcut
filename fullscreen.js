@@ -5,6 +5,10 @@
 const openFullVideo=(()=>{
   const viewer=$('screenViewer'), surface=$('screenSurface'), picture=$('screenPicture');
   const controls=$('screenTransport'), play=$('screenPlay'), seek=$('screenSeek'), clock=$('screenClock');
+  const progress=document.createElement('span');
+  progress.id='screenPreparation';
+  progress.setAttribute('role','status');
+  surface.append(progress);
   const home=canvas.parentElement, next=canvas.nextSibling;
   let raf, fade, inFullscreen=false, lastPlaying, original=null, copy=null;
   for(const id of ['previewExpand','finishedExpand'])$(id).innerHTML=svgIcon('expand');
@@ -25,6 +29,9 @@ const openFullVideo=(()=>{
       play.setAttribute('aria-label',playing?'Pozastaviť':'Prehrať');
       reveal();
     }
+    const notice=$('fxVisibleStatus').textContent;
+    const message=playing&&notice.startsWith('Pripravujem')?notice:'';
+    if(progress.textContent!==message)progress.textContent=message;
     const at=Number($('projectSeek').value);
     if(!seek.matches(':active'))seek.value=at;
     const time=sec(at)+' / '+sec(Number(seek.max));
@@ -40,6 +47,7 @@ const openFullVideo=(()=>{
   function leave(){
     if(!viewer.open)return;
     cancelAnimationFrame(raf);
+    progress.textContent='';
     clearTimeout(fade);
     if(copy){
       copy.pause();

@@ -8,6 +8,7 @@ const FlowPlayback=(()=>{
     if(!active)return;
     const run=active;
     active=null;
+    if(run.cache)EffectPreview.idle(run.cache);
     run.closed=true;
     for(const node of run.nodes){
       try{node.stop()}catch{}
@@ -31,7 +32,7 @@ const FlowPlayback=(()=>{
     const {width,height}=canvas;
     const long=Math.max(width,height);
     const display=Math.max(canvas.clientHeight,canvas.clientWidth);
-    const cap=Math.min(run.fps>30?720:960,Math.max(640,display*1.6));
+    const cap=Math.min(run.heavy?640:run.fps>30?720:960,Math.max(640,display*1.6));
     if(long<=cap)return;
     canvas.width=Math.round(width*cap/long);
     canvas.height=Math.round(height*cap/long);
@@ -53,7 +54,18 @@ const FlowPlayback=(()=>{
       if(run.previous)resetFX(view.c);
       run.previous=view;
     }
-    draw(view.c,medium,local,false,run.target,run.pictures);
+    const index=Math.floor((at-run.at)*30+1e-6);
+    const cached=run.cache?.get(index);
+    if(cached&&cached.view.c.id===view.c.id&&Math.abs(cached.time-local)<1/30+1e-7){
+      EffectPreview.paint(cached,run.target);
+      if(run.target===canvas)fxReport(view.c,local);
+    }else if(run.cache&&needsPersonAI(view.c)){
+      // The active range has already been rendered. No segmentation or
+      // ghost history is needed before that range during live playback.
+      view.plain??={...view.c,fxType:'none'};
+      view.plainList??=run.pictures.map(c=>c===view.c?view.plain:c);
+      draw(view.plain,medium,local,false,run.target,view.plainList);
+    }else draw(view.c,medium,local,false,run.target,run.pictures);
     while(run.index+1<run.plan.length&&at>=run.plan[run.index].end-1e-9)run.index++;
     const slot=run.plan[run.index];
     run.update(slot,Math.max(0,at-slot.start),at);
@@ -76,7 +88,7 @@ const FlowPlayback=(()=>{
         continue;
       }
       const w=await p.track.getDisplayWidth(),h=await p.track.getDisplayHeight();
-      const longEdge=Math.min(Math.max(w,h),Math.max(target.width,target.height),run.begin?2160:960);
+      const longEdge=Math.min(Math.max(w,h),Math.max(target.width,target.height),run.begin?2160:run.heavy?640:960);
       const options=w>h?{width:longEdge}:{height:longEdge};
       // A decoded canvas remains owned by the queue until it has been drawn.
       const sink=new M.CanvasSink(p.track,{...options,poolSize:limit+2});
@@ -197,7 +209,7 @@ const FlowPlayback=(()=>{
     const preload=i=>prepare(i).catch(e=>{if(!run.closed)run.error=e});
     const prepared=[preload(0),preload(1)];
     const buffers=await Promise.all(songs.map(p=>p.c.song?clipBuffer(p.c):musicBuffer));
-    let vi=0;
+    let vi=0,lastDraw=-Infinity;
     for(let i=0;i<runs.length;i++){
       const group=runs[i],player=await prepared[i];
       check(run);
@@ -210,7 +222,7 @@ const FlowPlayback=(()=>{
       }
       if(!i){
         present(run,run.views[vi],at,player.medium);
-        start(run);
+        start(run);lastDraw=0;
         songs.forEach((s,j)=>{
           const a=Math.max(s.start,at),b=Math.min(end,s.end);
           keep(run,scheduleSong(ac,musicGain,buffers[j],s,a-s.start,b-a,plan.at(-1).end,run.zero+(a-at)));
@@ -233,8 +245,12 @@ const FlowPlayback=(()=>{
         if(time>=until-1e-7)break;
         while(vi+1<run.views.length&&time>=run.views[vi].end-1e-9)vi++;
         // Don't expose excluded source frames even when the media clock leads.
-        if(!movie||player.medium.currentTime<group.c.end-1e-6)
+        const tick=Math.floor((time-at)*run.fps+1e-6);
+        if((tick!==lastDraw||run.previous!==run.views[vi])&&
+           (!movie||player.medium.currentTime<group.c.end-1e-6)){
           present(run,run.views[vi],time,player.medium);
+          lastDraw=tick;
+        }
         await nextPaint();
       }
       if(movie){player.medium.pause();player.level.gain.cancelScheduledValues(0);player.level.gain.value=0}
@@ -245,14 +261,39 @@ const FlowPlayback=(()=>{
     assert(t);
     stop();
     if(end-at<1e-7)return;
-    const fps=Number($('proFps').value)||30,pictures=FlowCuts.pictures(list);
+    const pictures=FlowCuts.pictures(list);
+    const rate=Number($('proFps').value)||30;
+    const heavy=pictures.some(c=>needsPersonAI(c)||['rgb','blur','echo','shock'].includes(c.fxType));
+    const fps=!begin&&heavy?Math.min(rate,30):rate;
     const views=FlowCuts.timeline(pictures,fps).filter(p=>p.end>at+1e-8&&p.start<end-1e-8);
     if(!views.length)return;
     const first=views[0],startPos=first.c.start+Math.max(0,at-first.start)*first.c.speed;
     v.pause();
     if(views.some(p=>needsPersonAI(p.c))){await loadPersonModel();assert(t)}
-    await prepareFXPreview(first.c,startPos,t,target,pictures);assert(t);
-    const make=()=>active={t,plan,pictures,views,at,end,begin,target,fps,update,
+    let cache=begin?null:EffectPreview.schedule(views,at,end,false);
+    if(cache){
+      const label=target===canvas?'fxVisibleStatus':target.id==='cutCanvas'?'cutHint':'reelNote';
+      const node=$(label),previous=node.textContent;
+      const progress=p=>{
+        const text='Pripravujem AI efekt · '+p+' %';
+        if(target===canvas)fxNotice(text);else node.textContent=text;
+      };
+      progress(0);
+      try{
+        cache=await EffectPreview.ready(cache,target,pictures,t,progress);
+        assert(t);
+      }finally{
+        if(t===token){
+          if(target===canvas)fxNotice(previous);else node.textContent=previous;
+        }
+      }
+    }
+    try{
+      if(!cache||!needsPersonAI(first.c)){
+        await prepareFXPreview(first.c,startPos,t,target,pictures);assert(t);
+      }else resetFX(first.c);
+    }catch(error){if(cache)EffectPreview.idle(cache);throw error}
+    const make=()=>active={t,plan,pictures,views,at,end,begin,target,fps,update,cache,heavy,
       index:Math.max(0,plan.findIndex(p=>p.end>at+1e-8)),nodes:new Set(),cleanup:[]};
     let run=make();
     try{

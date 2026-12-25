@@ -210,5 +210,16 @@ const ReelRender = (() => {
     const opacity=Math.min(1,p.clipFadeIn?time/p.clipFadeIn:1,p.clipFadeOut?(duration-time)/p.clipFadeOut:1);
     if(opacity<1){ctx.fillStyle='rgba(0,0,0,'+(1-unit(opacity))+')';ctx.fillRect(0,0,w,h)}
   }
-  return {frame,light,shock};
+  // Shift channels in place. Traverse red backwards and blue forwards so
+  // a 4K frame never needs a second pixel buffer or reads a shifted value.
+  function shiftChannels(data,width,height,shift){
+    if(!shift)return;
+    const stride=width*4,delta=shift*4;
+    for(let start=0;start<height*stride;start+=stride){
+      const last=start+stride-4;
+      for(let i=last;i>=start;i-=4)data[i]=data[Math.max(start,i-delta)];
+      for(let i=start;i<=last;i+=4)data[i+2]=data[Math.min(last,i+delta)+2];
+    }
+  }
+  return {frame,light,shock,shiftChannels};
 })();

@@ -121,3 +121,9 @@ button.expand-control .nav-icon { width:24px; height:24px; stroke-width:2 }
   #motionProgress { margin:10px 0 }
   #motionRendering .smallnote { margin:4px 0 }
 }
+
+#screenPreparation:not(:empty) {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  color:var(--lime); background:#09121dee; border-radius:14px; padding:14px 18px;
+  pointer-events:none; text-align:center; font-weight:700; font-variant-numeric:tabular-nums;
+}
