@@ -103,3 +103,93 @@ test('split keeps the clip song and follows elapsed playback time across speed c
   }
   assert.equal(R.segment(source,5,8).songAge,4);
 });
+
+const preset=id=>R.presets.find(p=>p.id===id);
+const long=Object.freeze({...clip,fit:'cover',start:.625,end:13.125,duration:20,overlay:''});
+const still=Object.freeze({...clip,kind:'image',fit:'cover',start:0,end:3,duration:3});
+const closeTo=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
+
+test('all twenty templates support bounded cuts on mixed, short and long sources',()=>{
+  assert.equal(new Set(R.presets.map(p=>p.id)).size,20);
+  const short=Object.freeze({...long,end:.8125});
+  for(const p of R.presets){
+    for(const input of [[long],[short],[long,short,still,long],[still,long]]){
+      for(const opts of [{},{keep:true},{bpm:115,phase:.213,beats:2,positions:[.9,.4,.6,.4]}]){
+        const out=R.montage(input,p,opts);
+        if(opts.keep||input.length>1)assert.equal(out.length,input.length);
+        for(const [i,c] of out.entries()){
+          const src=input.length>1?input[i]:input[0];
+          assert.ok(c.start>=src.start-1e-7);
+          assert.ok(c.end<=(src.kind==='image'?30:src.end)+1e-7);
+          assert.ok(Number.isFinite(R.length(c))&&R.length(c)>0);
+          assert.ok(c.fxFrom>=0&&c.fxFrom<R.length(c));
+          assert.ok(R.fxEnd(c)<=R.length(c));
+          assert.ok(c.transition in R.transitions);
+          assert.equal(c.clipVolume,35);
+          if(c.kind==='image'){
+            assert.equal(c.speed,1);
+            assert.equal(R.temporal.has(c.fxType),false);
+          }
+          if(opts.keep){closeTo(c.start,src.start);closeTo(c.end,src.end)}
+        }
+        assert.equal(out[0].transition,'none');
+      }
+    }
+    if(R.requiresVideo(p))assert.throws(()=>R.montage([still],p),/video/);
+    else assert.equal(R.montage([still],p)[0].speed,1);
+  }
+});
+
+test('one continuous take uses all four Beat Drop slots and the song clock stays continuous',()=>{
+  const song={file:{}};
+  const item={...long,song,songAge:3,songOffset:4,songLevel:19};
+  const shots=R.montage([item],drop,{positions:[.75],bpm:120,beats:2});
+  assert.deepEqual(shots.map(n=>n.fxType),['zoomfx','rgb','shake','shock']);
+  assert.deepEqual(shots.map(n=>n.songAge),[3,4,5,6]);
+  assert.ok(shots.every(c=>c.song===song&&c.songLevel===19&&c.songOffset===4));
+  for(let i=1;i<shots.length;i++)closeTo(shots[i-1].end,shots[i].start);
+  assert.ok(shots[0].start>item.start);
+  const slots=R.linkSongs(shots.map((c,i)=>({c,start:i,end:i+1})));
+  assert.deepEqual(slots.map(s=>!!s.songContinued),[false,true,true,true]);
+  assert.deepEqual(slots.map(s=>!!s.songContinues),[true,true,true,false]);
+  assert.equal(R.montage([item],drop,{split:false}).length,1);
+  assert.equal(R.montage([item],drop,{keep:true})[0].end,item.end);
+  assert.equal(R.montage([item],drop,{split:false,positions:[1]})[0].songAge,3);
+  assert.equal(R.montage([item],drop,{split:false,positions:[1]})[0].songLevel,19);
+});
+
+test('actions align to beat phase, marked impact overrides timing and placement',()=>{
+  const shots=R.montage(Array(4).fill(long),drop,{bpm:120,beats:4,phase:.2});
+  let at=0;
+  for(const c of shots){
+    if(R.impactTypes.has(c.fxType))closeTo((at+c.fxFrom-.2)/.5,Math.round((at+c.fxFrom-.2)/.5));
+    at+=R.length(c);
+  }
+  const [hit]=R.plan([long],preset('impactwave'),{impacts:[{time:1.75,x:32,y:84}]});
+  assert.deepEqual([hit.fxFrom,hit.fxX,hit.fxY],[1.75,32,84]);
+  const [late]=R.plan([long],preset('impactwave'),{impacts:[{time:50,x:-5,y:112}]});
+  assert.deepEqual([late.fxX,late.fxY],[0,100]);assert.ok(late.fxFrom<R.length(late));
+});
+
+test('slow motion, night, finale and photo story match their style promises',()=>{
+  const trio=[long,long,long];
+  assert.deepEqual(R.plan(trio,preset('slow')).map(c=>c.speed),[.5,.5,.5]);
+  assert.equal(R.plan(trio,preset('night'))[0].look,'night');
+  const end=R.plan(trio,preset('finale'));
+  assert.ok(R.length(end.at(-1))>R.length(end[0]));
+  assert.equal(end.at(-1).speed,.5);
+  assert.ok(end.at(-1).clipFadeOut>0);
+  const [story]=R.plan([still],preset('photo'),{motion:false});
+  assert.equal(story.fit,'soft');assert.equal(story.motion,'none');
+  const [plain]=R.plan([story],preset('clean'));
+  assert.deepEqual([plain.fit,plain.look,plain.fxType,plain.overlay],['cover','none','none','']);
+  const mixed=R.plan([long,still,long],preset('saltoghost'),{skipFX:[true]});
+  assert.deepEqual(mixed.map(x=>x.fxType),['none','none','ghost']);
+});
+
+test('motion estimate ignores flat exposures and locates moving detail',()=>{
+  const frames=[0,5,0,20,25].map((n,time)=>({time,pixels:[n,n,n,n,n,n]}));
+  assert.equal(R.findMotion(frames),null);
+  frames[2].pixels=[0,220,220,0,0,0];
+  assert.equal(R.findMotion(frames),2);
+});

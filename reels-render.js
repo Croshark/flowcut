@@ -26,14 +26,14 @@ const ReelRender = (() => {
     const {width:w,height:h} = ctx.canvas;
     ctx.save();
     if (kind === 'dip') {
-      ctx.fillStyle = 'rgba(0,0,0,'+t+')'; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle = 'rgba(0,0,0,'+(t*t*(3-2*t))+')'; ctx.fillRect(0,0,w,h);
     } else if (kind === 'burn') {
       light(ctx, incoming ? 1-t/2 : t/2,1,'#ff9944');
     } else {
       copyFrame(ctx.canvas);
-      const power = t*t*t, dir = incoming ? 1 : -1;
-      const scale = 1+power*(kind === 'push' ? .38 : .46);
-      const dx = kind === 'whip' ? dir*w*power*.22 : 0;
+      const power = t*t*(3-2*t), dir = incoming ? 1 : -1;
+      const scale = 1+power*(kind === 'push' ? .24 : .34);
+      const dx = kind === 'whip' ? dir*w*power*.16 : 0;
       for(let j=0;j<5;j++) {
         const a = 1 - j*.085, z = 1+(scale-1)*a;
         ctx.globalAlpha = j ? .2*t : 1;
@@ -97,7 +97,7 @@ const ReelRender = (() => {
     const a=unit(age/Math.min(.34,(to-from)*.42)), k=ease(a);
     ctx.translate(w*.48,y);
     if (anim && anim!=='none') {
-      ctx.globalAlpha=unit(.12+age*18);
+      ctx.globalAlpha=unit(.12+age*18)*(c.autoTitle?unit((to-time)/Math.min(.16,(to-from)*.23)):1);
       if(anim==='slide') ctx.translate(-w*.26*(1-k),0);
       if(anim==='pop'){const z=.7+.3*k+.14*Math.sin(Math.PI*a);ctx.scale(z,z)}
       if(anim==='reveal'){
@@ -144,15 +144,49 @@ const ReelRender = (() => {
     ctx.putImageData(image,0,0);
   }
 
+  // A small downsampled plate stays inexpensive even on iPhones without
+  // Canvas filters. The foreground and plate share rotation and mirroring.
+  const plate=document.createElement('canvas'), plateCtx=plate.getContext('2d');
+  function backdrop(ctx,m,mw,mh,p,cover){
+    const {width:w,height:h}=ctx.canvas;
+    const q=26/Math.max(w,h),pw=Math.round(w*q),ph=Math.round(h*q);
+    if(plate.width!==pw||plate.height!==ph){plate.width=pw;plate.height=ph}
+    plateCtx.save();
+    plateCtx.fillStyle='#0a1018';plateCtx.fillRect(0,0,pw,ph);
+    plateCtx.translate(pw/2,ph/2);plateCtx.rotate(p.rotation*Math.PI/180);
+    if(p.mirror==='yes')plateCtx.scale(-1,1);
+    const scale=cover*q*1.16;
+    plateCtx.imageSmoothingQuality='high';
+    plateCtx.drawImage(m,-mw*scale/2,-mh*scale/2,mw*scale,mh*scale);
+    plateCtx.restore();
+    ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+    ctx.globalAlpha=.46;
+    ctx.drawImage(plate,0,0,w,h);ctx.restore();
+  }
+  function night(ctx,w,h){
+    ctx.save();
+    ctx.globalCompositeOperation='multiply';
+    ctx.fillStyle='#b9d6ff';ctx.fillRect(0,0,w,h);
+    ctx.globalCompositeOperation='screen';
+    ctx.fillStyle='#030b1a';ctx.fillRect(0,0,w,h);
+    ctx.restore();
+  }
+
   function frame(c,m,time,sampling,target,list) {
     const ctx=target.getContext('2d'), w=target.width, h=target.height;
     const mw=m.videoWidth||m.naturalWidth||m.width,mh=m.videoHeight||m.naturalHeight||m.height;
     if(!mw||!mh)return;
     const p={...proDefaults,...c},swap=Number(p.rotation)%180!==0;
     const duration=FlowReels.length(c), phase=unit(time/duration);
-    let scale=(c.fit==='contain'?Math.min:Math.max)(w/(swap?mh:mw),h/(swap?mw:mh));
-    scale*=p.zoom/100*(p.motion==='in'?1+.25*phase:p.motion==='out'?1.25-.25*phase:1);
+    const sx=w/(swap?mh:mw),sy=h/(swap?mw:mh),cover=Math.max(sx,sy);
+    const soft=c.fit==='soft',smooth=phase*phase*(3-2*phase);
+    let scale=(c.fit==='contain'||soft?Math.min(sx,sy):cover)*p.zoom/100;
+    // With a full-frame matte the drift stays inside the safe image area.
+    if(p.motion==='drift'||p.motion==='driftOut'){
+      scale*=1+(soft?-.055:0)+.055*(p.motion==='drift'?smooth:1-smooth);
+    }else if(p.motion==='in'||p.motion==='out')scale*=1+.25*(p.motion==='in'?phase:1-phase);
     ctx.fillStyle='#08090b';ctx.fillRect(0,0,w,h);
+    if(soft)backdrop(ctx,m,mw,mh,p,cover);
     ctx.save();
     const grade=looks[p.look] || p.brightness!==100 || p.contrast!==100 || p.saturation!==100 || p.sepia!==0;
     if(grade && 'filter' in ctx)ctx.filter=((looks[p.look]||'')+' brightness('+p.brightness+'%) contrast('+p.contrast+'%) saturate('+p.saturation+'%) sepia('+p.sepia+'%)').trim();
@@ -160,6 +194,7 @@ const ReelRender = (() => {
     if(p.mirror==='yes')ctx.scale(-1,1);
     ctx.drawImage(m,-mw*scale/2,-mh*scale/2,mw*scale,mh*scale);ctx.restore();
     if(grade && !('filter' in ctx))gradeFallback(ctx,p);
+    if(p.look==='night')night(ctx,w,h);
     fxEvidence='';
     renderMotionFX(c,time,sampling,target,ctx);
     if(sampling)return;

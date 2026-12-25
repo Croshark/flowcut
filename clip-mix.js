@@ -19,7 +19,7 @@ function originalLevel(c) {
 function scheduleSong(context, destination, buffer, slot, from, length, totalLength, when) {
   const c=slot.c, own=!!c.song;
   if(!buffer || c.noSong || length<=0) return null;
-  const settings=own ? {...musicDefaults,musicOffset:c.songOffset||0,musicLoop:'yes',fadeIn:.025,fadeOut:.045} : musicSettings;
+  const settings=own ? {...musicDefaults,musicOffset:c.songOffset||0,musicLoop:'yes',fadeIn:slot.songContinued?0:.025,fadeOut:slot.songContinues?0:.045} : musicSettings;
   const elapsed=own?from:slot.start+from;
   const {a,b}=audioBounds(buffer.duration,settings);
   const loop=settings.musicLoop==='yes', at=+settings.musicAt;

@@ -1,4 +1,4 @@
-# FLOWCUT PRO 0.15 — Reels Studio
+# FLOWCUT PRO 0.19 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
 
@@ -10,6 +10,15 @@
 4. Pri strihu podľa BPM môžeš tempo zadať, vyťukať alebo odhadnúť zo skladby. Odhad analyzuje najviac 32 sekúnd od začiatku vybranej časti. Skontroluj rytmus v náhľade, najmä pri zmenách tempa a pri krátkych záberoch. Fotky sa môžu predĺžiť. Videá sa automaticky neslučkujú. Režim **Celý výber** zachová zdrojový rozsah, rýchlosť určí šablóna.
 5. Stlač **Použiť šablónu**. V karte **Efekty** vieš zmeniť čas a intenzitu efektu. Pri Shockwave posuň stred vlny na miesto dopadu. Každý klip má jeden pohybový efekt, samostatný titulok a vstupný prechod.
 6. Skontroluj zostrih **Od kurzora** alebo **Od začiatku**, ulož projekt a vyber **Export → Pripraviť video pre Instagram**. Po dokončení si video prehraj a ulož cez systémové menu alebo stiahni.
+
+## Šablóny pre Reels
+
+- V **Šablóny** je 20 štýlov. Čas na karte ukazuje predvolenú dĺžku zostrihu z vložených médií. V hornej ponuke náhľadu sa dá štýl zmeniť. **Porovnať** zobrazí pôvodnú snímku bez efektov. Vypnutie zvuku v náhľade neovplyvní export.
+- **Beat Drop**, **Parkour Rush**, **Action Cut**, **Street Flow** a **Freerun Mix** dokážu z jedného videa vystrihnúť až štyri nadväzujúce časti. Počet závisí od dĺžky a tempa. Vypni **Viac strihov z jedného videa**, ak chceš jediný úsek. Voľba **Celý výber** ponechá celý zdrojový rozsah. Zmena šablóny po potvrdení pracuje už s novými klipmi. Pred návratom k pôvodnému videu použi **Späť**.
+- V **Zábery** vyber konkrétny klip. Ak je v zdroji rezerva, posuň výber alebo použi **Nájsť pohyb**. Lokálny odhad porovná jas na najviac 36 malých snímkach. Pohyb kamery môže ovplyvniť výber. Pri zostrihu z jediného zdroja sa posúvajú všetky jeho časti spolu.
+- Pri **Impact Wave** nastav čas dopadu posuvníkom alebo zastav náhľad a vyber **Nastaviť dopad na kurzor**. Ťuknutie do obrazu presunie stred vlny. Pri **Salto Ghost AI** a **Neon Trick** editor pred potvrdením skontroluje niekoľko snímok. Ak v niektorom klipe efekt nevidno, posuň úsek, prehraj ho alebo označ **Vynechať AI efekt v tomto zábere**.
+- **Photo Story** ponechá celý obraz na mäkkom pozadí. Pohyb kamery sa dá vypnúť. **Slow Motion** používa 0,5×, **Night Session** chladné tiene a **Epic Finale** vyhradí záveru až 5,5 sekundy, ak má zdroj dostatok materiálu.
+- V **Hudba → Hudba klipu** sa dá každému záberu vybrať iná skladba alebo ticho. Náhľad prehráva hudbu spolu s pôvodným zvukom podľa nastavení. **Zistiť BPM** použije hudbu prvého klipu, prípadne hudbu projektu. Jeden odhad tempa platí pre celý zostrih. Pri viacerých skladbách s rôznym tempom skladbu a strih skontroluj.
 
 ## Skratky
 

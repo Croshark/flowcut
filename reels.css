@@ -144,3 +144,61 @@
  #reelViewer .reel-body { overflow:clip }
 }
 #motionExportStatus { scroll-margin-top:64px }
+
+/* Template preview. Keep the controls usable with one hand in portrait. */
+#cineGrid .cine-template { isolation:isolate; min-width:0 }
+#cineGrid .cine-template .reel-length { position:absolute; top:9px; left:9px; padding:4px 7px; color:white; background:#061016ca; border:1px solid #ffffff30; border-radius:6px; font-size:11px; font-weight:600; font-variant-numeric:tabular-nums }
+#cineGrid .cine-template:disabled { filter:grayscale(.85); opacity:.52 }
+#reelViewer .reel-head { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:9px }
+#reelViewer #reelStyle { border:0; color:white; background-color:transparent; font-weight:750; font-size:17px; padding:4px 2px; text-align:center; text-align-last:center }
+#reelStyle option { background:#14222f }
+#reelViewer .reel-monitor button { position:absolute; top:9px; font-size:11px; font-weight:650; backdrop-filter:blur(8px); background:#060b11bc; border:1px solid #ffffff36; padding:7px; min-height:34px; border-radius:8px; color:#f1f5fa }
+#reelViewer .reel-monitor button[aria-pressed=true] { color:var(--lime); border-color:currentColor }
+#reelOriginal { left:9px }
+#reelBadge { top:auto; bottom:10px; white-space:pre; font-size:11px }
+.reel-picture { position:relative; max-width:100%; overflow:hidden }
+#reelCanvas.aiming { cursor:crosshair }
+#reelPoint { position:absolute; width:19px; height:19px; border:1.5px solid white; box-shadow:0 0 0 1px #1119; border-radius:50%; translate:-50% -50%; pointer-events:none; display:grid; place-items:center }
+#reelPoint:before { content:''; background:white; width:5px; height:5px; border-radius:50% }
+.reel-rail { flex:1; min-width:0; position:relative; display:grid; align-items:center }
+#reelSeek { width:100%; z-index:1; position:relative }
+#reelTicks { position:absolute; left:8px; right:8px; bottom:0; pointer-events:none }
+#reelTicks i { position:absolute; width:2px; height:5px; background:var(--reel-accent); bottom:-1px }
+#reelViewer .reel-settings { gap:12px; align-content:start }
+.reel-tabs { display:flex; background:#060e15; padding:4px; border-radius:12px; gap:3px; position:sticky; top:0; z-index:2 }
+#reelViewer .reel-tabs button { flex:1; border:none; min-height:36px; border-radius:9px; color:#a0b2c2; background:transparent; padding:6px }
+#reelViewer .reel-tabs button[aria-pressed=true] { color:var(--reel-accent); background:#203142 }
+.reel-options,#reelImpact,#reelSlipField { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0 }
+#reelImpact,#reelSlipField { padding:11px; border:1px solid #304554; border-radius:12px; background:#111e29; gap:8px }
+#reelImpact output,#reelSlipField output { color:var(--lime); font-variant-numeric:tabular-nums; font-size:12px }
+#reelViewer #reelSlipField input,#reelViewer #reelHit { width:100%; min-height:30px }
+#reelViewer .reel-check { display:flex; flex-direction:row; align-items:center; gap:10px; color:#e3edf6; min-height:36px; font-size:13px }
+#reelViewer .reel-check input[type=checkbox] { margin:0; width:19px; height:19px; min-height:19px; flex:none; accent-color:var(--lime) }
+#reelViewer #reelFind,#reelViewer #reelMark { color:var(--lime); background:#1b2b23; border-color:#465c37 }
+#reelFindNote:empty { display:none }
+#reelShots { position:relative; overscroll-behavior-x:contain }
+#reelViewer .reel-settings small,#reelNote { overflow-wrap:anywhere }
+#reelViewer #reelStats { color:#e0e9f2; font-weight:600 }
+#reelViewer #reelApply { white-space:normal }
+@media(max-width:680px){
+ #reelViewer .reel-head { gap:5px; padding:7px 10px }
+ #reelViewer .reel-head button { font-size:12px; padding:6px 9px }
+ #reelViewer #reelStyle { font-size:16px }
+ #reelViewer .reel-body { padding:9px 11px }
+ #reelNote { min-height:36px; padding-top:5px }
+ #reelViewer .reel-footer small { max-width:46% }
+ #reelViewer .reel-options { gap:10px }
+ #reelViewer .reel-footer { padding-bottom:max(9px,env(safe-area-inset-bottom)) }
+}
+@media(min-width:681px) {
+ #reelViewer .reel-body { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
+ #reelViewer .reel-settings { min-height:0 }
+}
+
+@media(min-width:681px) and (max-height:620px){
+ #reelViewer .reel-body { align-items:stretch; overflow:hidden; padding:9px 14px }
+ #reelViewer .reel-screen,#reelViewer .reel-settings { overflow-y:auto; overscroll-behavior:contain; min-height:0; scrollbar-width:thin }
+ #reelViewer .reel-head,#reelViewer .reel-footer { padding-block:6px }
+ #reelViewer #reelCanvas { height:clamp(90px,calc(94dvh - 228px),320px) }
+ #reelViewer #reelNote { padding-top:3px }
+}
