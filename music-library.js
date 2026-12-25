@@ -232,7 +232,7 @@ collection.innerHTML=`<div class="sectionhead"><h2>Moja knižnica</h2><button ty
 <p role="status">Vlož súkromný odkaz alebo kód kolekcie.</p>
 <form><label>Prístupový kód<input type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
 <button type="submit" class="primary">Odomknúť kolekciu</button></form>
-<div class="library-tracks"></div><p class="smallnote">Súkromný odkaz si odlož. Na ďalšom zariadení ním obnovíš obe skladby.</p>`;
+<div class="library-tracks"></div><p class="smallnote">Súkromný odkaz si odlož. Na ďalšom zariadení ním obnovíš celú kolekciu.</p>`;
 document.body.append(collection);
 const unlockButton=document.createElement('button');
 unlockButton.type='button';unlockButton.id='unlockMusic';unlockButton.textContent='Odomknúť kolekciu';
@@ -253,10 +253,10 @@ async function unlock(value){
  unlocking=true;form.hidden=true;msg.textContent='Načítavam skladby…';
  try{
   const code=value.trim().split('#music=').pop();
-  const items=await FlowcutPersonalMusic.unlockPair(code);
+  const items=await FlowcutPersonalMusic.unlockCollection(code,(i,n)=>{msg.textContent='Načítavam skladby · '+i+' / '+n});
   if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
   await refreshPersonal();
-  msg.textContent='Obe skladby sú uložené. V editore ich nájdeš v časti Hudba → Moja knižnica.';
+  msg.textContent='Uložené skladby · '+items.length+'. V editore ich nájdeš v časti Hudba → Moja knižnica.';
   for(const item of items){
    const row=document.createElement('p');
    row.textContent=item.title+' · '+item.artist;
