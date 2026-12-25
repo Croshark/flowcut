@@ -19,3 +19,29 @@ const list=async()=>{const records=await request('readonly',s=>s.getAll());retur
 const remove=id=>request('readwrite',s=>s.delete(id));
 window.FlowcutPersonalMusic={save,list,remove,MAX};
 })();
+
+/* Personal collections are encrypted at rest on Pages. The access code is
+   supplied by the owner, never stored in the repository or a request URL. */
+FlowcutPersonalMusic.unlockPair=async function(code){
+ if(!/^[A-Za-z0-9_-]{22}$/.test(code))throw Error('Skontroluj kód kolekcie.');
+ const raw=Uint8Array.from(atob(code.replace(/-/g,'+').replace(/_/g,'/')+'=='),c=>c.charCodeAt(0));
+ const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+ const items=await Promise.all([0,1].map(async index=>{
+  const hash=await crypto.subtle.digest('SHA-256',new Uint8Array([...raw,index]));
+  const id=Array.from(new Uint8Array(hash,0,16),n=>n.toString(16).padStart(2,'0')).join('');
+  const response=await fetch('./music/private/'+id+'.bin',{credentials:'omit'});
+  if(!response.ok)throw Error('Skontroluj súkromný odkaz a pripojenie.');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(bytes.length<32||bytes.length>FlowcutPersonalMusic.MAX+8192)throw Error('Neplatná veľkosť skladby.');
+  const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12),
+    additionalData:new TextEncoder().encode('FLOWCUT-MUSIC-V1')},key,bytes.slice(12));
+  const size=new DataView(plain).getUint32(0);
+  if(size<2||size>4096||size+4>=plain.byteLength)throw Error('Neplatná kolekcia.');
+  const meta=JSON.parse(new TextDecoder().decode(plain.slice(4,4+size)));
+  if(meta.mime!=='audio/mpeg'||typeof meta.name!=='string')throw Error('Neplatná skladba.');
+  return {meta,blob:new Blob([plain.slice(4+size)],{type:meta.mime})};
+ }));
+ const saved=[];
+ for(const item of items)saved.push(await FlowcutPersonalMusic.save(item.blob,item.meta));
+ return saved;
+};

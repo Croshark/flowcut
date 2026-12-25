@@ -149,6 +149,55 @@ document.addEventListener('flowcut-preview',()=>{stopPersonalPreview();renderPer
 document.getElementById('jumpMusic').addEventListener('click',refreshPersonal);
 refreshPersonal();
 
+
+// A link works in Safari. The same code also works in a standalone PWA
+// whose local database can be separate from the browser's database.
+const collection=document.createElement('dialog');
+collection.className='cine-modal';collection.id='musicCollection';
+collection.innerHTML=`<div class="sectionhead"><h2>Moja knižnica</h2><button type="button" aria-label="Zavrieť">✕</button></div>
+<p role="status">Vlož súkromný odkaz alebo kód kolekcie.</p>
+<form><label>Prístupový kód<input type="password" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button type="submit" class="primary">Odomknúť kolekciu</button></form>
+<div class="library-tracks"></div><p class="smallnote">Súkromný odkaz si odlož. Na ďalšom zariadení ním obnovíš obe skladby.</p>`;
+document.body.append(collection);
+const unlockButton=document.createElement('button');
+unlockButton.type='button';unlockButton.id='unlockMusic';unlockButton.textContent='Odomknúť kolekciu';
+uiEl('personalMusicStatus').before(unlockButton);
+const msg=collection.querySelector('[role=status]'),form=collection.querySelector('form');
+const codeField=form.querySelector('input'),dismiss=collection.querySelector('button');
+let unlocking=false;
+function openCollection(){
+ msg.textContent='Vlož súkromný odkaz alebo kód kolekcie.';
+ form.hidden=false;codeField.value='';collection.querySelector('.library-tracks').replaceChildren();
+ collection.showModal();
+}
+unlockButton.onclick=openCollection;
+dismiss.onclick=()=>collection.close();
+collection.onclose=()=>{codeField.value=''};
+async function unlock(value){
+ if(unlocking)return;
+ unlocking=true;form.hidden=true;msg.textContent='Načítavam skladby…';
+ try{
+  const code=value.trim().split('#music=').pop();
+  const items=await FlowcutPersonalMusic.unlockPair(code);
+  if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  await refreshPersonal();
+  msg.textContent='Obe skladby sú uložené. V editore ich nájdeš v časti Hudba → Moja knižnica.';
+  for(const item of items){
+   const row=document.createElement('p');
+   row.textContent=item.title+' · '+item.artist;
+   collection.querySelector('.library-tracks').append(row);
+  }
+ }catch(e){msg.textContent='Kolekciu sa nepodarilo odomknúť. Skontroluj kód, pripojenie a miesto v zariadení.';form.hidden=false}
+ finally{unlocking=false;codeField.value=''}
+}
+form.onsubmit=e=>{e.preventDefault();unlock(codeField.value)};
+if(location.hash.startsWith('#music=')){
+ const code=location.hash.slice(7);
+ history.replaceState(null,'',location.pathname+location.search);
+ openCollection();unlock(code);
+}
+
 uiEl('musicSearch').addEventListener('input',render);
 uiEl('musicGenre').addEventListener('change',render);
 document.addEventListener('flowcut-tool',e=>{

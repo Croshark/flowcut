@@ -14,3 +14,10 @@
 @media(max-width:440px){.lib-controls{grid-template-columns:1fr}.library-track{grid-template-columns:34px minmax(0,1fr) auto;gap:5px}}
 
 .personal-library{border-color:#68834e}.personal-actions{margin-top:10px}.personal-actions .primary{width:100%;min-height:44px}.personal-track-actions{display:flex;align-items:center;gap:4px}.personal-track-actions .personal-remove{min-width:32px;padding:6px;color:#ffb6b6;background:#301f24;border-color:#554248}.personal-track-actions .use-btn{white-space:nowrap}.personal-library .library-tracks{max-height:300px}
+
+#unlockMusic,#musicCollection form button{width:100%;margin-top:9px;font-size:13px}
+#musicCollection{max-width:min(92vw,460px);color:white}
+#musicCollection form[hidden]{display:none}
+#musicCollection input{font-size:16px;width:100%}
+#musicCollection .library-tracks p{padding:12px;background:#1a2934;color:var(--lime);border-radius:10px;font-size:14px;font-weight:650;margin:3px 0}
+#musicCollection [role=status]{line-height:1.55}
