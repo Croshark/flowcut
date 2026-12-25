@@ -1,7 +1,7 @@
-const CACHE='flowcut-pro-v022-export';
+const CACHE='flowcut-pro-v023-cuts';
 const APP=['./','./index.html','./manifest.webmanifest','./icon.png','./icon-192.png',
   './music-library.css','./personal-music.js','./music-library.js','./ux.css','./ux.js','./music/catalog.json',
-  './reels.css','./reels-core.js','./reels-render.js','./reels-ui.js','./cut-studio.js','./clip-mix.js','./drafts.js',
+  './reels.css','./reels-core.js','./reels-render.js','./reels-ui.js','./cut-studio.js','./clip-mix.js','./cut-timing.js','./playback.js','./drafts.js',
   './export-studio.css','./export-studio.js','./fullscreen.js'];
 const SHELL=new Set(APP.map(p=>new URL(p,self.location.href).href));
 const TOOLS=new Set([

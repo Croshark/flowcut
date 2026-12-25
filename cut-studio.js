@@ -30,7 +30,10 @@ const CutStudio = (() => {
           <button id="cutIn">Začiatok sem</button><button id="cutOut">Koniec sem</button>
         </div>
         <p id="cutHint" role="status"></p>
-        <button id="cutReview">Prehrať spoj bez výberu</button>
+        <div class="cut-controls">
+          <button id="cutReview" title="Prehrať spoj bez výberu">Prehrať spoj</button>
+          <button id="cutMatch" title="Porovnať snímky v okolí strihu">Doladiť spoj</button>
+        </div>
         <div class="cut-controls final">
           <button id="cutSplit">Rozdeliť</button>
           <button id="cutDelete" class="danger">Vystrihnúť výber</button>
@@ -42,7 +45,7 @@ const CutStudio = (() => {
   document.body.append(dialog);
   const target=$('cutCanvas'), seek=$('cutSeek'), cache=new WeakMap();
   const secText=n=>n.toFixed(3).replace('.',',')+' s';
-  let c,a,b,pos,points=[],running=false,job=0,seekTimer;
+  let c,a,b,pos,manual=null,points=[],running=false,job=0,seekTimer;
   const epsilon=.00001;
   const canStep=()=>dialog.open&&!running;
   const nativeStep=()=>1/Number($('proFps').value||30)*c.speed;
@@ -96,6 +99,8 @@ const CutStudio = (() => {
     $('cutKeep').disabled=running||!inside(a,b)||(a===c.start&&b===c.end);
     $('cutDelete').disabled=running||!validRemoval();
     $('cutReview').disabled=running||!inside(c.start,a)||!inside(b,c.end)||!inside(a,b);
+    $('cutMatch').disabled=$('cutReview').disabled;
+    $('cutMatch').textContent=manual?'Vrátiť značky':'Doladiť spoj';
     $('cutListen').textContent=running?'Zastaviť':'Prehrať výber';
   }
   function cancel(){
@@ -124,9 +129,60 @@ const CutStudio = (() => {
   function mark(left){
     if(!canStep())return;
     if(left?!inside(pos,b):!inside(a,pos)){hint('Medzi značkami musí zostať aspoň jedna výstupná snímka.',true);return}
+    manual=null;
     if(left)a=pos;else b=pos;
     sync();
-    hint(validRemoval()?'Zelený úsek môžeš ponechať alebo vystrihnúť.':'Skontroluj dĺžku zostávajúcich častí.');
+    hint(!$('cutMatch').disabled?'Doladiť spoj porovná pohyb do 0,1 s na obe strany. Dĺžka výberu ostane rovnaká.':
+      validRemoval()?'Zelený úsek môžeš ponechať alebo vystrihnúť.':'Skontroluj dĺžku zostávajúcich častí.');
+  }
+  async function matchSamples(clip,times,t){
+    const samples=new Map(),tile=document.createElement('canvas');
+    tile.width=48;tile.height=48;
+    const g=tile.getContext('2d',{willReadFrequently:true});
+    function read(m,time){
+      assert(t);
+      g.drawImage(m,0,0,48,48);
+      const data=g.getImageData(0,0,48,48).data,luma=new Uint8Array(48*48);
+      for(let i=0;i<luma.length;i++)luma[i]=(data[i*4]+2*data[i*4+1]+data[i*4+2])/4;
+      samples.set(time,luma);
+      hint('Porovnávam snímky · '+Math.floor(100*samples.size/times.length)+' %');
+    }
+    if(points.length&&window.VideoDecoder){
+      const M=await loadPrecision();assert(t);
+      const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(clip.file)});
+      try{
+        const track=await input.getPrimaryVideoTrack(),base=await track.getFirstTimestamp();
+        const sink=new M.CanvasSink(track,{width:48,height:48,fit:'fill',poolSize:1});
+        let i=0;
+        for await(const frame of sink.canvasesAtTimestamps(times.map(x=>base+x))){
+          assert(t);
+          if(frame)read(frame.canvas,times[i]);
+          i++;
+        }
+      }catch{assert(t)}finally{input.dispose?.()}
+    }
+    for(const time of times)if(!samples.has(time)){
+      assert(t);read(await load(clip,time),time);
+    }
+    return samples;
+  }
+  async function match(){
+    if(!canStep()||$('cutMatch').disabled)return;
+    if(manual){
+      [a,b]=manual;manual=null;go(b);
+      hint('Pôvodné značky sú obnovené.');return;
+    }
+    cancel();running=true;sync();const t=token;
+    try{
+      const options=FlowCuts.joinOptions(c,a,b,studioClipPlan(clips)[idx].start,+$('proFps').value);
+      const times=[...new Set(options.flatMap(x=>x.times))].sort((x,y)=>x-y);
+      const samples=await matchSamples(c,times,t);assert(t);
+      const best=FlowCuts.matchJoin(options,samples);
+      if(!best){go(pos);hint('V okolí nie je vhodnejší spoj. Značky ostali na mieste.');return}
+      manual=[a,b];a=best.left;b=best.right;go(b);
+      const n=Math.abs(best.i),unit=n===1?'snímku':n<5?'snímky':'snímok';
+      hint('Posun o '+n+' '+unit+(best.i<0?' skôr.':' neskôr.')+' Prehraj spoj a potom potvrď cez Vystrihnúť výber.');
+    }catch(e){if(t===token){go(pos);hint('Značky ostali na mieste. '+e.message,true)}}
   }
   function survivors(){
     const items=[];
@@ -134,8 +190,12 @@ const CutStudio = (() => {
     if(inside(b,c.end))items.push(FlowReels.segment(c,b,c.end));
     if(items.length===2){
       items[0].clipFadeOut=0;items[1].clipFadeIn=0;items[1].transition='none';
+      if(c.song)items[1].songAge=(items[0].songAge||0)+FlowReels.length(items[0]);
     }
     return items;
+  }
+  function remaining(){
+    return FlowCuts.afterRemoval(studioClipPlan(clips),idx,(b-a)/c.speed);
   }
   function finish(mode){
     if(!canStep()||$(mode).disabled)return;
@@ -144,48 +204,33 @@ const CutStudio = (() => {
     if(!items.length)return;
     cancel();checkpoint();++job;
     const replacement=items.map((it,i)=>i?copyClip(it):it);
-    clips.splice(idx,1,...replacement);
+    if(mode==='cutDelete'&&replacement.length===2&&c.song)
+      clips.splice(idx,clips.length-idx,...replacement,...remaining());
+    else clips.splice(idx,1,...replacement);
     idx+=replacement.length-1;scrubPosition=current().start;
     dialog.close();$('result').classList.add('hidden');
     ui();preview();status(mode==='cutSplit'?'Klip rozdelený.':mode==='cutDelete'?'Výber odstránený. Zábery sa posunuli k sebe.':'Výber ponechaný.');
   }
   async function listen(join){
-    if(running){go(pos);return}
+    if(running){go(pos);hint('Zastavené. Výber môžeš upraviť.');return}
     cancel();running=true;sync();const t=token;
     const items=join?survivors():[FlowReels.segment(c,a,b)];
-    const project=[...clips.slice(0,idx),...items,...clips.slice(idx+1)];
+    const project=[...clips.slice(0,idx),...items,...(join&&c.song?remaining():clips.slice(idx+1))];
     const plan=studioClipPlan(project);
-    const length=plan.at(-1).end;
     const returnTo=pos;
     try{
       await audio();assert(t);await prepareMusic();assert(t);
       monitor.gain.value=1;
       hint(join?'Spoj po vystrihnutí · posledná a prvá sekunda':'Prehrávam označený úsek.');
-      for(let i=0;i<items.length;i++){
-        const item=items[i],slot=plan[idx+i];
-        const from=join&&!i?Math.max(0,slot.length-1):0;
-        const to=join&&i?Math.min(slot.length,1):slot.length;
-        const at=item.start+from*item.speed;const songBuffer=await clipBuffer(item);assert(t);
-        await prepareFXPreview(item,at,t,target,project);assert(t);
-        const media=await load(item,at);assert(t);
-        gain.gain.value=originalLevel(item);
-        v.muted=false;v.playbackRate=item.speed;
-        await v.play();assert(t);
-        startMusicSegment(slot,from,to-from,length,songBuffer);
-        const started=performance.now();
-        while(true){
-          assert(t);
-          const elapsed=Math.max(0,(v.currentTime-item.start)/item.speed);
-          if(elapsed>=to-.004||v.ended)break;
-          if(performance.now()-started>(to-from+15)*1000)throw Error('Prehrávanie sa zastavilo.');
-          draw(item,media,elapsed,false,target,project);
-          pos=Math.min(item.end,v.currentTime);seek.value=pos;
-          $('cutPosition').textContent='Kurzor  '+secText(pos);
-          $('cutCounter').textContent=join?(i?'Po strihu':'Pred strihom'):secText(elapsed);
-          await new Promise(resolve=>requestAnimationFrame(resolve));
-        }
-        v.pause();stopMusic();
-      }
+      const left=plan[idx],right=plan[idx+items.length-1];
+      const at=join?Math.max(left.start,left.end-1):left.start;
+      const end=join?Math.min(right.end,right.start+1):right.end;
+      await FlowPlayback.play({t,list:project,plan,at,end,target,update(slot,local){
+        pos=Math.min(slot.c.end,slot.c.start+local*slot.c.speed);
+        seek.value=pos;
+        $('cutPosition').textContent='Kurzor  '+secText(pos);
+        $('cutCounter').textContent=join?(slot.index===idx?'Pred strihom':'Po strihu'):secText(local);
+      }});
       assert(t);go(returnTo);hint('Náhľad dokončený. Výber môžeš ešte upraviť.');
     }catch(e){if(t===token){go(returnTo);hint(e.message,true)}}
   }
@@ -194,7 +239,7 @@ const CutStudio = (() => {
   }
   function open(){
     if(!current()||busy||playing||current().kind!=='video')return;
-    c=current();a=c.start;b=c.end;points=[];
+    c=current();a=c.start;b=c.end;points=[];manual=null;
     clearTimeout(scrubTimer);stopAudioTrim();
     const id=++job;
     target.width=Math.round(canvas.width*640/Math.max(canvas.width,canvas.height));
@@ -223,8 +268,9 @@ const CutStudio = (() => {
   $('openCutStudio').onclick=open;
   $('cutPrev').onclick=()=>step(-1);$('cutNext').onclick=()=>step(1);
   $('cutIn').onclick=()=>mark(true);$('cutOut').onclick=()=>mark(false);
-  $('cutReset').onclick=()=>{a=c.start;b=c.end;go(scrubPosition);hint('Obnovený celý rozsah klipu.')};
+  $('cutReset').onclick=()=>{manual=null;a=c.start;b=c.end;go(scrubPosition);hint('Obnovený celý rozsah klipu.')};
   $('cutClose').onclick=close;dialog.oncancel=e=>{e.preventDefault();close()};
+  $('cutMatch').onclick=match;
   $('cutListen').onclick=()=>listen(false);$('cutReview').onclick=()=>listen(true);
   for(const id of ['cutKeep','cutDelete','cutSplit'])$(id).onclick=()=>finish(id);
   seek.oninput=()=>{

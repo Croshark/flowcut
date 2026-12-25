@@ -277,29 +277,12 @@ const ReelViewer = (() => {
       await audio();assert(t);
       if(music&&timeline.some(x=>!x.c.noSong&&!x.c.song)){await prepareMusic();assert(t)}
       trackAudio();
-      let at=playFrom>=duration-.005?0:playFrom;
-      while(at<duration-1e-6){
-        const item=await frameAt(at,t),c=item.c;assert(t);
-        const songBuffer=await clipBuffer(c);assert(t);
-        const movie=c.kind==='video',media=movie?v:await img(c);
-        assert(t);
-        gain.gain.value=movie?originalLevel(c):0;
-        if(movie){v.muted=false;v.playbackRate=c.speed;await v.play();assert(t)}
-        startMusicSegment(item,at-item.start,item.end-at,duration,songBuffer);
-        const start=performance.now();
-        while(true){
-          assert(t);
-          const elapsed=(performance.now()-start)/1000;
-          const local=movie?Math.max(0,(v.currentTime-c.start)/c.speed):at-item.start+elapsed;
-          if(local>=item.length-.008||(movie&&v.ended))break;
-          if(elapsed>item.length+12)throw Error('Prehrávanie sa zastavilo. Skús iný úsek.');
-          draw(c,media,local,false,target,draft);
-          if(needsPersonAI(c)&&fxEvidence==='rendered')verified.add(item.index);
-          sync(item.start+local);
-          await new Promise(resolve=>requestAnimationFrame(resolve));
-        }
-        v.pause();stopMusic();at=item.end;
-      }
+      const at=playFrom>=duration-.005?0:playFrom;
+      await FlowPlayback.play({t,list:draft,plan:timeline,at,target,update(item,local,position){
+        if(needsPersonAI(item.c)&&fxEvidence==='rendered')verified.add(item.index);
+        sync(position);ready=true;$('reelApply').disabled=checking;
+      }});
+      assert(t);
       sync(duration);playFrom=0;stop();
     }catch(e){renderError(e,t)}
   }

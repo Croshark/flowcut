@@ -1,4 +1,4 @@
-# FLOWCUT PRO 0.22 — Reels Studio
+# FLOWCUT PRO 0.23 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
 
@@ -18,6 +18,12 @@ Flowcut ukladá potvrdené úpravy editora automaticky ako **Koncept**. Pred zat
 4. Pri strihu podľa BPM môžeš tempo zadať, vyťukať alebo odhadnúť zo skladby. Odhad analyzuje najviac 32 sekúnd od začiatku vybranej časti. Skontroluj rytmus v náhľade, najmä pri zmenách tempa a pri krátkych záberoch. Fotky sa môžu predĺžiť. Videá sa automaticky neslučkujú. Režim **Celý výber** zachová zdrojový rozsah, rýchlosť určí šablóna.
 5. Stlač **Použiť šablónu**. V karte **Efekty** vieš zmeniť čas a intenzitu efektu. Pri Shockwave posuň stred vlny na miesto dopadu. Každý klip má jeden pohybový efekt, samostatný titulok a vstupný prechod.
 6. Skontroluj zostrih **Od kurzora** alebo **Od začiatku**, ulož projekt a vyber **Export → Galéria, Súbory alebo Zdieľať**. Pre Instagram zvoľ **Export pre Reels · 1080p**. Tlačidlo **Exportovať video** použije tvoje nastavenia.
+
+## Plynulý strih
+
+- Samotné **Rozdeliť** ponechá nadväzujúce časti v jednom obrazovom a zvukovom toku, kým ich neupravíš samostatne. Pre spoj bez prechodového efektu vyber **Ostrý strih**. Zvolené prechody zo šablón zostávajú aktívne.
+- Ak chceš odstrániť časť pohybu, v **Presnom strihu** označ začiatok a koniec vnútri záberu. **Prehrať spoj** ukáže sekundu pred a po vystrihnutí, ak je k dispozícii. **Doladiť spoj** porovná jas a zmenu pohybu na susedných snímkach a pri lepšej zhode posunie obe značky najviac o 0,1 s v čase projektu. Dĺžka zostáva rovnaká. Skontroluj náhľad a potvrď cez **Vystrihnúť výber** alebo použi **Vrátiť značky**.
+- Pri skoku v pôvodnom zvuku sa hlasitosť na hranách upravuje počas najviac 3 ms. Súvislá hudba pokračuje bez reštartu. Náhľad si pripravuje snímky vopred a podľa veľkosti obrazovky zníži pracovné rozlíšenie. Na presné uloženie vyber **PRO**. Snímky exportuje vo zvolenom rozlíšení aj vtedy, keď zariadenie nestíha prehrávať náhľad v reálnom čase.
 
 ## Náhľad a uloženie videa
 
@@ -69,7 +75,7 @@ Na iPhone otvoriť adresu v Safari → Zdieľať → Pridať na plochu. Aplikác
 
 ## Vývoj a kontrola
 
-Spusti `python3 -m http.server 8080` v koreňovom priečinku a otvor [lokálny editor](http://localhost:8080). Príkaz `node --test tests/reels.test.js` overí strih, časovanie, zmeny šablón, prácu s fotografiami a odhad rytmu. Test `python3 tests/export_browser.py` vyžaduje Python Playwright a Chromium. Overí prehrávanie na celej obrazovke, kompatibilný export, jeho zrušenie, ciele uloženia a obnovenie videa. Systémové dialógy sú v teste simulované. Po zmene lokálnych súborov aktualizuj verziu cache v `sw.js`.
+Spusti `python3 -m http.server 8080` v koreňovom priečinku a otvor [lokálny editor](http://localhost:8080). Príkaz `node --test tests/*.test.js` overí strih, časovanie, zmeny šablón, prácu s fotografiami a odhad rytmu. Test `python3 tests/export_browser.py` vyžaduje Python Playwright a Chromium. Overí prehrávanie na celej obrazovke, kompatibilný export, jeho zrušenie, ciele uloženia a obnovenie videa. Systémové dialógy sú v teste simulované. Po zmene lokálnych súborov aktualizuj verziu cache v `sw.js`.
 
 ## Automatizácia knižnice
 

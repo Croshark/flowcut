@@ -177,7 +177,8 @@ const ReelRender = (() => {
     const mw=m.videoWidth||m.naturalWidth||m.width,mh=m.videoHeight||m.naturalHeight||m.height;
     if(!mw||!mh)return;
     const p={...proDefaults,...c},swap=Number(p.rotation)%180!==0;
-    const duration=FlowReels.length(c), phase=unit(time/duration);
+    const duration=FlowReels.length(c);
+    const phase=unit((time+(c.cameraOffset||0))/(c.cameraDuration||duration));
     const sx=w/(swap?mh:mw),sy=h/(swap?mw:mh),cover=Math.max(sx,sy);
     const soft=c.fit==='soft',smooth=phase*phase*(3-2*phase);
     let scale=(c.fit==='contain'||soft?Math.min(sx,sy):cover)*p.zoom/100;

@@ -224,3 +224,5 @@
 .railGrip{position:absolute;top:3px;right:3px;display:grid;place-items:center;touch-action:none;width:34px;height:38px;background:#0d1523dc;border-radius:8px;font-size:23px;color:#fff;z-index:2;user-select:none;-webkit-touch-callout:none}
 #timeline .railTarget{outline:2px solid var(--lime)}
 #railTools[hidden],.studio-desktop #railTools,.studio-desktop .railGrip{display:none}
+#cutMatch { color:var(--lime); border-color:#4b613a; background:#1b2b21 }
+#cutMatch,#cutReview { min-height:44px }
