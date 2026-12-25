@@ -193,3 +193,21 @@ test('motion estimate ignores flat exposures and locates moving detail',()=>{
   frames[2].pixels=[0,220,220,0,0,0];
   assert.equal(R.findMotion(frames),2);
 });
+
+test('Auto Reel limits long timelines without looping short footage or dropping clip music',()=>{
+  const items=Array.from({length:42},(_,i)=>({...long,song:{file:{}},songLevel:i}));
+  for(const max of [15,30,45,60]){
+    for(const bpm of [0,80,127]){
+      const out=R.limitedMontage(items,drop,{bpm,beats:4},max);
+      assert.equal(out.length,items.length);
+      assert.ok(out.reduce((t,c)=>t+R.length(c),0)<=max+1e-6);
+      out.forEach((c,i)=>{
+        assert.equal(c.song,items[i].song);
+        assert.equal(c.songLevel,i);
+        assert.ok(c.fxFrom<R.length(c));
+      });
+    }
+  }
+  const short={...long,end:long.start+.3};
+  closeTo(R.length(R.limitedMontage([short],drop,{},15)[0]),.3);
+});

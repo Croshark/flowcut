@@ -36,6 +36,10 @@ const ReelViewer = (() => {
           <button id="reelShotTab" aria-controls="reelDetails">Zábery</button>
         </div>
         <div id="reelEdit" class="reel-options">
+          <div id="autoOptions" hidden>
+            <label>Maximálna dĺžka<select id="autoLength"><option value="15">15 s</option><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option></select></label>
+            <button id="autoScan">Nájsť akciu vo videách</button>
+            <small id="autoInfo"></small></div>
           <label class="reel-check" id="reelSplitField"><input type="checkbox" id="reelSplit">Viac strihov z jedného videa</label>
           <div class="reel-fields">
             <label>Strih<select id="reelPace">
@@ -318,7 +322,10 @@ const ReelViewer = (() => {
     const opts=optionsForPlan();
     $('reelBeat').hidden=!opts.bpm;
     try{
-      draft=FlowReels.montage(clips,preset,opts);
+      const limit=$('autoOptions').hidden?0:Number($('autoLength').value);
+      draft=FlowReels.limitedMontage(clips,preset,opts,limit);
+      $('autoLength').disabled=opts.keep;
+      if(limit)$('autoInfo').textContent=opts.keep?'Celý výber nemá časový limit.':'Kratšie zábery sa neopakujú. Skontroluj dĺžku pred potvrdením.';
     }catch(e){
       draft=[];timeline=[];$('reelPlay').disabled=true;
       note(e.message,true);return;
@@ -391,7 +398,8 @@ const ReelViewer = (() => {
     rebuild(0);trackAudio();
     panel(preset.id==='impactwave'||aiStyle());
   }
-  function open(p){
+  function open(p,automatic=false){
+    $('autoOptions').hidden=!automatic;
     clearTimeout(scrubTimer);stopAudioTrim();stop();
     document.dispatchEvent(new Event('flowcut-preview'));
     positions=clips.map(c=>{
@@ -521,18 +529,14 @@ const ReelViewer = (() => {
     }
     $('reelTap').textContent=taps.length>1?'Ťukaj ďalej · '+$('reelBpm').value+' BPM':'Ešte raz…';
   };
-  $('reelFind').onclick=async()=>{
-    const i=sourceIndex(shot),c=clips[i],{src,room,start,end}=spanFor(shot);
-    if(c.kind!=='video'||room<.015)return;
-    stop();compare(false);const t=token;
-    $('reelFind').disabled=true;$('reelApply').disabled=true;
-    const line=$('reelFindNote'),probe=document.createElement('canvas');
+  async function motionPeak(c,src,t,line){
+    const probe=document.createElement('canvas');
     probe.width=48;probe.height=48;
     const ctx=probe.getContext('2d',{willReadFrequently:true});
     const samples=[],count=Math.min(36,Math.max(12,Math.ceil((src.end-src.start)*3)));
-    try{
+
       for(let j=0;j<count;j++){
-        line.textContent='Hľadám pohyb v zariadení · '+(j+1)+' / '+count;
+        if(line)line.textContent='Hľadám pohyb v zariadení · '+(j+1)+' / '+count;
         const time=src.start+(src.end-src.start-.001)*j/(count-1);
         const m=await load({...c,...src},time);assert(t);
         ctx.drawImage(m,0,0,48,48);
@@ -540,7 +544,48 @@ const ReelViewer = (() => {
         for(let k=0;k<pixels.length;k++)pixels[k]=(data[k*4]+2*data[k*4+1]+data[k*4+2])/4;
         samples.push({time,pixels});
       }
-      const peak=FlowReels.findMotion(samples);
+    return FlowReels.findMotion(samples);
+  }
+  $('autoScan').onclick=async()=>{
+    stop();compare(false);const t=token;
+    $('reelApply').disabled=true;
+    const next=positions.slice(),seen=new Set();
+    try{
+      for(const entry of timeline){
+        const i=sourceIndex(entry.index),c=clips[i];
+        if(c.kind!=='video'||seen.has(i))continue;
+        seen.add(i);
+        const {src,room,start,end}=spanFor(entry.index);
+        if(room<.015)continue;
+        note('Hľadám pohyb · video '+(i+1)+' / '+clips.length);
+        const peak=await motionPeak(c,src,t);assert(t);
+        if(peak!==null)next[i]=fxClamp((peak-src.start-(end-start)*.5)/room,0,1);
+      }
+      positions=next;rebuild(0);
+      $('autoInfo').textContent='Výber skontroluj v časti Zábery. Pohyb kamery môže ovplyvniť odhad.';
+    }catch(e){if(t===token){rebuild();$('autoInfo').textContent='Pohyb sa nedal určiť. Použi posuvník v časti Zábery.'}}
+  };
+  $('autoLength').onchange=()=>rebuild(0);
+  async function auto(){
+    const song=beatSource(),video=clips.some(c=>c.kind==='video');
+    open(cinePresets.find(p=>p.id===(video?song?'drop':'rush':'photo')),true);
+    if(song&&video){
+      const currentDraft=draft;
+      await $('reelDetect').onclick();
+      if(!viewer.open||$('autoOptions').hidden||preset.id!=='drop'||running)return;
+      if(draft===currentDraft&&$('reelMusicInfo').textContent.startsWith('Hľadám'))return;
+    }
+    if(video)$('autoScan').click();
+  }
+  $('reelFind').onclick=async()=>{
+    const i=sourceIndex(shot),c=clips[i],{src,room,start,end}=spanFor(shot);
+    if(c.kind!=='video'||room<.015)return;
+    stop();compare(false);const t=token;
+    $('reelFind').disabled=true;$('reelApply').disabled=true;
+    const line=$('reelFindNote');
+    try{
+      const peak=await motionPeak(c,src,t,line);assert(t);
+
       if(peak!==null){
         positions[i]=fxClamp((peak-src.start-(end-start)*.5)/room,0,1);
         line.textContent='Odhad pohybu pri '+time(peak)+'. Polohu môžeš doladiť posuvníkom.';
@@ -549,5 +594,5 @@ const ReelViewer = (() => {
     }catch(e){if(t===token)line.textContent='Pohyb sa nedal určiť. Použi posuvník.'}
     finally{if(t===token){$('reelFind').disabled=false;seek(position,0,playFrom)}}
   };
-  return {open,catalogue};
+  return {open,catalogue,auto};
 })();

@@ -202,3 +202,25 @@
  #reelViewer #reelCanvas { height:clamp(90px,calc(94dvh - 228px),320px) }
  #reelViewer #reelNote { padding-top:3px }
 }
+#draftBar { display:flex; gap:7px; margin:6px 0; align-items:center; justify-content:space-between }
+#draftBar[hidden] {display:none}
+#draftBar button { min-height:36px;font-size:12px;padding:7px 10px;border-radius:10px }
+#draftSave {color:#b4e7ce;background:#102824;border:1px solid #28534a}
+#draftBar.failed #draftSave {background:#532728;color:#ffd2c9}
+#autoReel {color:#21133a;background:linear-gradient(120deg,#c8b7ff,#98ebff);font-weight:750}
+#draftPrompt {width:min(92vw,390px);padding:21px;color:#eff6fc;background:#101c29}
+#draftPrompt h2 {margin-top:0;font-size:21px}
+#draftPrompt input {font-size:16px}
+#draftPrompt button {width:100%;margin-top:8px;min-height:44px}
+#draftPrompt p {font-size:14px;line-height:1.55;color:#c1d1dc}
+.resume-draft {color:var(--lime);font-size:12px;max-width:100%;overflow-wrap:anywhere}
+#autoOptions {display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:8px;padding:10px;border:1px solid #655984;background:#1a2134;border-radius:12px}
+#autoInfo {grid-column:1/-1}
+#autoScan {color:#cef8ff}
+#railTools{display:flex;align-items:center;gap:7px;justify-content:flex-end}
+#railTools small{margin-right:auto;font-size:11px;color:#a7bacb}
+#railTools button{min-height:32px;padding:4px;width:35px}
+#railTools output{font-size:12px;color:var(--lime)}
+.railGrip{position:absolute;top:3px;right:3px;display:grid;place-items:center;touch-action:none;width:34px;height:38px;background:#0d1523dc;border-radius:8px;font-size:23px;color:#fff;z-index:2;user-select:none;-webkit-touch-callout:none}
+#timeline .railTarget{outline:2px solid var(--lime)}
+#railTools[hidden],.studio-desktop #railTools,.studio-desktop .railGrip{display:none}

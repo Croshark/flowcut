@@ -1,7 +1,7 @@
-const CACHE='flowcut-pro-v020-collection';
+const CACHE='flowcut-pro-v021-drafts';
 const APP=['./','./index.html','./manifest.webmanifest','./icon.png','./icon-192.png',
   './music-library.css','./personal-music.js','./music-library.js','./ux.css','./ux.js','./music/catalog.json',
-  './reels.css','./reels-core.js','./reels-render.js','./reels-ui.js','./cut-studio.js','./clip-mix.js'];
+  './reels.css','./reels-core.js','./reels-render.js','./reels-ui.js','./cut-studio.js','./clip-mix.js','./drafts.js'];
 const SHELL=new Set(APP.map(p=>new URL(p,self.location.href).href));
 const TOOLS=new Set([
   'https://cdn.jsdelivr.net/npm/mediabunny@1.65.2/+esm',

@@ -253,6 +253,34 @@
       return n;
     });
   }
+  // Keep the source order and all shots. On a beat grid reduce the number
+  // of beats first, then fit a shorter last interval if necessary.
+  function limitedMontage(items,p,opts,limit){
+    let out=montage(items,p,opts);
+    if(!limit||opts.keep)return out;
+    const total=list=>list.reduce((sum,c)=>sum+length(c),0);
+    const step=opts.bpm?60/opts.bpm:0;
+    if(total(out)<=limit+1e-6)return out;
+    const cap=Math.max(1/30,limit/out.length);
+    const beats=step?Math.floor(cap/step):0;
+    if(beats>0){
+      const onGrid=montage(items,p,{...opts,beats});
+      if(total(onGrid)<=limit+1e-6)return onGrid;
+    }
+    const ratio=limit/total(out);
+    return out.map((c,i)=>{
+      const d=Math.max(1/30,length(c)*ratio);
+      const n=segment(c,c.start,Math.min(c.end,c.start+d*c.speed));
+      if(impactTypes.has(c.fxType)){
+        const mark=opts.impacts?.[i];
+        Object.assign(n,{fxType:c.fxType,fxStrength:c.fxStrength,fxColor:c.fxColor,
+          fxX:c.fxX,fxY:c.fxY,fxFrom:impactTime(length(n),0,0,0,mark?.time)});
+      }
+      n.clipFadeOut=Math.min(c.clipFadeOut,d*.3);
+      if(c.reelSource)n.reelSource={...c.reelSource,out:n.end};
+      return n;
+    });
+  }
   // Music assigned to one source should continue across its internal edits.
   // Compute joins on the current timeline so a reorder or new song breaks them.
   function linkSongs(slots){
@@ -343,5 +371,5 @@
     return {bpm,phase:phase/rate};
   }
   root.FlowReels = Object.freeze({detectBeat,length,segment,parts,sourceBounds,plan,fxDefaults,fxEnd,setFX,
-    transitions,animations,impulses,temporal,visual,featured,presets,requiresVideo,impactTypes,montage,framing,findMotion,linkSongs});
+    transitions,animations,impulses,temporal,visual,featured,presets,requiresVideo,impactTypes,montage,framing,findMotion,linkSongs,limitedMontage});
 })(globalThis);

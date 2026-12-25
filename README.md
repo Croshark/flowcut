@@ -1,6 +1,14 @@
-# FLOWCUT PRO 0.19 — Reels Studio
+# FLOWCUT PRO 0.21 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
+
+## Rozpracované projekty
+
+Flowcut ukladá potvrdené úpravy editora automaticky ako **Koncept**. Pred zatvorením počkaj na stav **Koncept uložený**. Pri odchode z upraveného projektu môžeš uložiť pomenovanú verziu, ponechať koncept alebo pokračovať v úpravách. Ručné uloženie nahradí uloženú verziu projektu a odstráni jeho pracovnú kópiu v jednej transakcii. V **Moje projekty** sú koncept aj posledná ručne uložená verzia označené časom.
+
+Úložisko patrí konkrétnemu zariadeniu a prehliadaču. Vždy sa vráť cez ten istý prehliadač alebo ikonu aplikácie. Pri násilnom ukončení nemusí systém povoliť dialóg ani dokončenie posledného zápisu. Vymazanie dát stránky môže odstrániť všetky lokálne projekty. Originály a hotové MP4 si odlož zvlášť.
+
+**Auto Reel** pod náhľadom ponúkne strih podľa pohybu, pri zvolenej skladbe skúsi odhad tempa. Dĺžky 15, 30, 45 a 60 sekúnd sú horné ciele. Pri režime Celý výber sa limit neuplatňuje. Skontroluj návrh a potvrď ho cez Použiť šablónu. Na mobile posúvaj klipy za úchyt ⠿, časovú os priblíž dvoma prstami alebo tlačidlami + a −.
 
 ## Prvý zostrih
 
