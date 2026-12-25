@@ -1,4 +1,4 @@
-# FLOWCUT PRO 0.21 — Reels Studio
+# FLOWCUT PRO 0.22 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
 
@@ -17,7 +17,14 @@ Flowcut ukladá potvrdené úpravy editora automaticky ako **Koncept**. Pred zat
 3. Vyber hudbu. V **Šablóny** vyskúšaj **Parkour Rush** na rýchle prechody, **Beat Drop** na strih podľa rytmu alebo **Afterglow** na teplý filmový vzhľad. Vyber jednotlivé zábery a posuň **Úsek v zábere** na chvíľu, ktorú chceš zachovať.
 4. Pri strihu podľa BPM môžeš tempo zadať, vyťukať alebo odhadnúť zo skladby. Odhad analyzuje najviac 32 sekúnd od začiatku vybranej časti. Skontroluj rytmus v náhľade, najmä pri zmenách tempa a pri krátkych záberoch. Fotky sa môžu predĺžiť. Videá sa automaticky neslučkujú. Režim **Celý výber** zachová zdrojový rozsah, rýchlosť určí šablóna.
 5. Stlač **Použiť šablónu**. V karte **Efekty** vieš zmeniť čas a intenzitu efektu. Pri Shockwave posuň stred vlny na miesto dopadu. Každý klip má jeden pohybový efekt, samostatný titulok a vstupný prechod.
-6. Skontroluj zostrih **Od kurzora** alebo **Od začiatku**, ulož projekt a vyber **Export → Pripraviť video pre Instagram**. Po dokončení si video prehraj a ulož cez systémové menu alebo stiahni.
+6. Skontroluj zostrih **Od kurzora** alebo **Od začiatku**, ulož projekt a vyber **Export → Galéria, Súbory alebo Zdieľať**. Pre Instagram zvoľ **Export pre Reels · 1080p**. Tlačidlo **Exportovať video** použije tvoje nastavenia.
+
+## Náhľad a uloženie videa
+
+- Tlačidlo so štyrmi rohmi zväčší náhľad vrátane efektov, textov a prechodov. V editore môžeš prehrávanie pozastaviť a potiahnuť časový posuvník. Ťuknutie do obrazu znovu ukáže ovládanie. Zväčšiť môžeš aj hotové video.
+- Počas exportu nechaj obrazovku zapnutú. PRO ukazuje percentá podľa počtu spracovaných snímok, kompatibilný režim podľa času záznamu. Po spracovaní poslednej snímky ešte počkaj na dokončenie súboru a obrazovku **Video je pripravené**.
+- Na výslednej obrazovke ťukni na zvýraznený cieľ alebo zvoľ iný. Na iPhone cez **Do galérie** vyber v systémovej ponuke **Uložiť video** pre Fotky. Cez **Do Súborov** vyber **Uložiť do Súborov** a priečinok. Cez **Zdieľať** zvolíš aplikáciu alebo príjemcu. Ak prehliadač nepodporuje zdieľanie videa, použi **Stiahnuť súbor**. V podporovaných prehliadačoch otvorí **Do Súborov** priamo výber priečinka a názvu.
+- Stav pod názvom súboru potvrdí uloženie kópie v časti **Hotové videá** na tomto zariadení. Ak chýba miesto, ulož si výsledok mimo aplikácie pred zatvorením okna. Rovnaké možnosti sú dostupné aj v **Hotových videách**.
 
 ## Šablóny pre Reels
 
@@ -62,7 +69,7 @@ Na iPhone otvoriť adresu v Safari → Zdieľať → Pridať na plochu. Aplikác
 
 ## Vývoj a kontrola
 
-Spusti `python3 -m http.server 8080` v koreňovom priečinku a otvor [lokálny editor](http://localhost:8080). Príkaz `node --test tests/reels.test.js` overí strih, časovanie, zmeny šablón, prácu s fotografiami a odhad rytmu. Po zmene lokálnych súborov aktualizuj verziu cache v `sw.js`.
+Spusti `python3 -m http.server 8080` v koreňovom priečinku a otvor [lokálny editor](http://localhost:8080). Príkaz `node --test tests/reels.test.js` overí strih, časovanie, zmeny šablón, prácu s fotografiami a odhad rytmu. Test `python3 tests/export_browser.py` vyžaduje Python Playwright a Chromium. Overí prehrávanie na celej obrazovke, kompatibilný export, jeho zrušenie, ciele uloženia a obnovenie videa. Systémové dialógy sú v teste simulované. Po zmene lokálnych súborov aktualizuj verziu cache v `sw.js`.
 
 ## Automatizácia knižnice
 
