@@ -12,3 +12,5 @@
 .library-track .use-btn{background:var(--lime);color:#101216;border-color:var(--lime)}
 .flow-library a{color:var(--lime)}
 @media(max-width:440px){.lib-controls{grid-template-columns:1fr}.library-track{grid-template-columns:34px minmax(0,1fr) auto;gap:5px}}
+
+.personal-library{border-color:#68834e}.personal-actions{margin-top:10px}.personal-actions .primary{width:100%;min-height:44px}.personal-track-actions{display:flex;align-items:center;gap:4px}.personal-track-actions .personal-remove{min-width:32px;padding:6px;color:#ffb6b6;background:#301f24;border-color:#554248}.personal-track-actions .use-btn{white-space:nowrap}.personal-library .library-tracks{max-height:300px}

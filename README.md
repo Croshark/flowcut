@@ -31,6 +31,10 @@ V karte **Hudba** nájdeš vyhľadávanie, filtre podľa šiestich hudobných ka
 
 Zoznam skladieb, autorov, pôvodných zdrojov a licencií: [music/catalog.json](music/catalog.json), [music/LICENSES.md](music/LICENSES.md). Hudba bola prevzatá z verejných zdrojových repozitárov deklarujúcich **CC0 1.0**. Aj pri CC0 sa môže vyskytnúť nesprávny Content ID claim na sociálnej sieti.
 
+### Moja knižnica (súkromná)
+
+V karte Hudba otvor Moja knižnica a pridaj MP3/M4A/WAV zo zariadenia. Skladba sa uloží súkromne v IndexedDB a pri opakovanom otvorení editoru ju možno znovu prehrať alebo použiť v projekte. Bez účtu, bez nahrávania verejnej hudobnej knižnice. Vymazanie dát prehliadača odstráni aj vlastnú hudbu; originály si ponechaj. Zariadenia si knižnice automaticky nesynchronizujú.
+
 ## Nasadenie
 
 Stránka: https://croshark.github.io/flowcut/

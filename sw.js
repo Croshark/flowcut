@@ -1,6 +1,6 @@
-const CACHE='flowcut-pro-v015-reels';
+const CACHE='flowcut-pro-v016-personal-music';
 const APP=['./','./index.html','./manifest.webmanifest','./icon.png','./icon-192.png',
-  './music-library.css','./music-library.js','./ux.css','./ux.js','./music/catalog.json',
+  './music-library.css','./personal-music.js','./music-library.js','./ux.css','./ux.js','./music/catalog.json',
   './reels.css','./reels-core.js','./reels-render.js','./reels-ui.js','./cut-studio.js'];
 const SHELL=new Set(APP.map(p=>new URL(p,self.location.href).href));
 const TOOLS=new Set([

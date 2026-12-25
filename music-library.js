@@ -6,10 +6,16 @@ if(!pane)return;
 const wrap=document.createElement('section');
 wrap.className='flow-library';
 wrap.innerHTML='<div class="sectionhead"><h3>🎧 PARKOUR MUSIC LIBRARY</h3><span class="tag">30 × CC0</span></div><div class="lib-controls"><input id="musicSearch" type="search" placeholder="Hľadať skladbu, autora..." aria-label="Hľadať hudbu"><select id="musicGenre" aria-label="Hudobný žáner"><option value="">Všetky žánre</option></select></div><div class="library-brief" id="libraryBrief">Otvor sekciu Hudba pre načítanie skladieb.</div><div id="libraryTracks" class="library-tracks"></div><p class="smallnote">30 skladieb s licenciou CC0. Skladba sa vloží do projektu až po kliknutí na Použiť. <a href="./music/LICENSES.md" target="_blank" rel="noopener">Autori a licencie</a>.</p>';
-const musicLabel=document.getElementById('musicLabel');pane.append(wrap);
+
+const personal=document.createElement('section');
+personal.className='flow-library personal-library';
+personal.innerHTML='<div class="sectionhead"><h3>🎵 MOJA KNIŽNICA</h3><span class="tag">SÚKROMNÉ</span></div><div class="actions personal-actions"><button type="button" class="primary" id="personalMusicAdd">＋ Pridať skladbu</button><input id="personalMusicFile" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" hidden></div><div id="personalMusicStatus" class="library-brief" role="status">Načítavam tvoje skladby…</div><div id="personalTracks" class="library-tracks"></div><p class="smallnote">Skladby zostanú v tomto zariadení aj po zatvorení aplikácie. Nie sú zverejnené. Pri zmazaní dát prehliadača môžu zmiznúť.</p>';
+pane.append(personal,wrap);
 const uiEl=id=>document.getElementById(id);
 const player=new Audio();player.preload='none';
 let catalog=[],playingTrack=null,loaded=false;
+let personalTracks=[],personalPlaying=null,personalURL=null;
+const personalPlayer=new Audio();personalPlayer.preload='none';
 const local=t=>'./'+t.path;
 const remote=t=>t.downloadUrl;
 const countText=()=>catalog.length+' skladieb · '+new Set(catalog.map(t=>t.genre)).size+' žánrov · CC0';
@@ -45,6 +51,7 @@ function render(){
  if(!found.length){const p=document.createElement('p');p.className='smallnote';p.textContent='Žiadna skladba nezodpovedá vyhľadávaniu.';list.append(p)}
 }
 async function preview(song){
+ stopPersonalPreview();renderPersonal();
  if(typeof stopAudioTrim==='function')stopAudioTrim();
  if(playingTrack===song.id&&!player.paused){player.pause();render();return}
  player.pause();playingTrack=song.id;
@@ -60,6 +67,7 @@ async function preview(song){
 }
 player.onended=()=>{playingTrack=null;render()};
 async function selectSong(song){
+ stopPersonalPreview();renderPersonal();
  if(busy||playing){status('Najprv zastav aktuálny náhľad alebo export.',true);return}
  player.pause();if(typeof checkpoint==='function')checkpoint();busy=true;lock();
  uiEl('libraryBrief').textContent='Sťahujem '+song.title+'…';
@@ -79,6 +87,68 @@ async function selectSong(song){
  }catch(e){status('Hudbu nemožno vložiť: '+e.message,true)}
  finally{busy=false;uiEl('libraryBrief').textContent=countText();ui()}
 }
+
+function stopPersonalPreview(){
+ personalPlayer.pause();if(personalPlayer.getAttribute('src')){personalPlayer.removeAttribute('src');personalPlayer.load();}
+ if(personalURL){URL.revokeObjectURL(personalURL);personalURL=null}
+ personalPlaying=null;
+}
+function personalMessage(message){uiEl('personalMusicStatus').textContent=message;}
+function renderPersonal(){
+ const list=uiEl('personalTracks');list.replaceChildren();
+ for(const song of personalTracks){
+  const row=document.createElement('div');row.className='library-track personal-track';
+  const play=document.createElement('button');play.type='button';play.className='preview-btn';play.title='Prehrať skladbu';play.setAttribute('aria-label','Prehrať '+song.title);play.textContent=personalPlaying===song.id&&!personalPlayer.paused?'■':'▶';play.onclick=()=>previewPersonal(song);
+  const detail=document.createElement('div');const title=document.createElement('strong');title.textContent=song.title;
+  const author=document.createElement('small');author.textContent=song.artist+(song.duration?' · '+Math.floor(song.duration/60)+':'+String(Math.floor(song.duration%60)).padStart(2,'0'):'');detail.append(title,author);
+  const controls=document.createElement('div');controls.className='personal-track-actions';
+  const use=document.createElement('button');use.type='button';use.className='use-btn';use.textContent='＋ Použiť';use.onclick=()=>usePersonal(song);
+  const remove=document.createElement('button');remove.type='button';remove.className='personal-remove';remove.textContent='×';remove.title='Odstrániť skladbu z knižnice';remove.setAttribute('aria-label','Odstrániť '+song.title);remove.onclick=async()=>{if(!confirm('Odstrániť skladbu „'+song.title+'“ z osobnej knižnice?'))return;try{if(personalPlaying===song.id)stopPersonalPreview();await FlowcutPersonalMusic.remove(song.id);await refreshPersonal()}catch(e){personalMessage('Skladbu sa nepodarilo odstrániť: '+e.message)}};
+  controls.append(use,remove);row.append(play,detail,controls);list.append(row);
+ }
+ if(!personalTracks.length){const p=document.createElement('p');p.className='smallnote';p.textContent='Zatiaľ nemáš uloženú vlastnú skladbu. Pridaj MP3 zo Súborov.';list.append(p)}
+}
+async function refreshPersonal(){
+ try{personalTracks=await FlowcutPersonalMusic.list();personalMessage(personalTracks.length+' vlastných skladieb · uložené v zariadení');renderPersonal()}
+ catch(e){personalMessage('Osobnú knižnicu nemožno otvoriť: '+e.message)}
+}
+async function previewPersonal(song){
+ if(typeof stopAudioTrim==='function')stopAudioTrim();
+ if(personalPlaying===song.id&&!personalPlayer.paused){stopPersonalPreview();renderPersonal();return}
+ player.pause();playingTrack=null;render();
+ stopPersonalPreview();personalURL=URL.createObjectURL(song.blob);personalPlayer.src=personalURL;personalPlaying=song.id;
+ try{await personalPlayer.play()}catch(e){stopPersonalPreview();personalMessage('Skladbu nemožno prehrať: '+e.message)}
+ renderPersonal();
+}
+personalPlayer.onended=()=>{stopPersonalPreview();renderPersonal()};
+async function usePersonal(song){
+ if(busy||playing){status('Najprv zastav aktuálny náhľad alebo export.',true);return}
+ stopPersonalPreview();renderPersonal();player.pause();playingTrack=null;render();if(typeof checkpoint==='function')checkpoint();busy=true;lock();
+ try{
+  const file=new File([song.blob],song.name,{type:song.type||'audio/mpeg'});
+  await audio();const buffer=await ac.decodeAudioData(await file.arrayBuffer());stopMusic();
+  music={file,duration:buffer.duration};musicBuffer=buffer;musicSettings.musicOffset=0;musicSettings.musicEnd=0;musicSettings.musicAt=0;
+  status('Pridaná skladba: '+song.title+'. Ulož projekt, aby hudba ostala aj v projekte.');
+ }catch(e){status('Hudbu nemožno vložiť: '+e.message,true)}
+ finally{busy=false;ui()}
+}
+uiEl('personalMusicAdd').onclick=()=>uiEl('personalMusicFile').click();
+uiEl('personalMusicFile').onchange=async()=>{
+ const input=uiEl('personalMusicFile'),file=input.files[0];input.value='';if(!file)return;
+ if(busy||playing){personalMessage('Najprv zastav aktuálny náhľad alebo export.');return}
+ if(file.size>FlowcutPersonalMusic.MAX){personalMessage('Skladba musí mať najviac 35 MB.');return}
+ busy=true;lock();personalMessage('Ukladám '+file.name+'…');
+ try{await audio();const decoded=await ac.decodeAudioData(await file.arrayBuffer());await FlowcutPersonalMusic.save(file,{duration:decoded.duration});
+  if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});
+  await refreshPersonal();status('Skladba je uložená v osobnej knižnici.');
+ }catch(e){personalMessage('Skladbu sa nepodarilo uložiť: '+e.message)}
+ finally{busy=false;ui()}
+};
+document.addEventListener('flowcut-tool',e=>{if(e.detail==='music')refreshPersonal();else{stopPersonalPreview();renderPersonal()}});
+document.addEventListener('flowcut-preview',()=>{stopPersonalPreview();renderPersonal()});
+document.getElementById('jumpMusic').addEventListener('click',refreshPersonal);
+refreshPersonal();
+
 uiEl('musicSearch').addEventListener('input',render);
 uiEl('musicGenre').addEventListener('change',render);
 document.addEventListener('flowcut-tool',e=>{
