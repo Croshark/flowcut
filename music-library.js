@@ -23,6 +23,21 @@ mix.innerHTML=`
  <label>Skladba pre tento záber<select id="mixSong"></select></label>
  <button type="button" id="mixAdd">＋ Vybrať zo súborov</button>
  <input type="file" id="mixFile" accept="audio/*,.mp3,.m4a,.wav" hidden>
+ <details>
+  <summary>Zvuk z videa</summary>
+  <label>Použiť zvuk<select id="videoSoundScope">
+   <option value="clip">Len na vybranom zábere</option>
+   <option value="project">Ako spoločnú stopu projektu</option>
+  </select></label>
+  <small>Spoločná stopa nahradí spoločnú hudbu a hrá aj pod fotkami, ktoré ju používajú.</small>
+  <label>Video v projekte<select id="videoSoundSource"></select></label>
+  <div class="actions">
+   <button type="button" id="videoSoundUse">Použiť jeho zvuk</button>
+   <button type="button" id="videoSoundBrowse">Vybrať iné video</button>
+  </div>
+  <input type="file" id="videoSoundFile" accept="video/*,.mov,.mp4,.m4v,.webm,.mkv" hidden>
+  <small id="videoSoundStatus" class="library-brief" role="status"></small>
+ </details>
  <label>Hudba <output id="mixLevelText"></output><input type="range" min="0" max="100" id="mixLevel"></label>
  <label>Pôvodný zvuk klipu <output id="mixSoundText"></output><input type="range" min="0" max="100" id="mixSound"></label>
  <label>Od sekundy v skladbe<input type="number" id="mixOffset" min="0" step="0.1"></label>
@@ -38,6 +53,13 @@ function mixSync(){
  uiEl('mixSong').replaceChildren(...choices);
  uiEl('mixSong').value=c.noSong?'mute':c.song?'own':'project';
  for(const el of mix.querySelectorAll('input,button,select'))el.disabled=busy||playing;
+ const videoSource=uiEl('videoSoundSource'),previous=videoSource.value;
+ const videos=clips.filter(clip=>clip.kind==='video');
+ videoSource.replaceChildren(...videos.map(clip=>new Option(clip.file.name,clip.id)));
+ if(!videos.length)videoSource.add(new Option('V projekte nie je video',''));
+ if(videos.some(clip=>clip.id===previous))videoSource.value=previous;
+ videoSource.disabled||=!videos.length;
+ uiEl('videoSoundUse').disabled||=!videos.length;
  uiEl('mixLevel').disabled||=!!c.noSong||(!c.song&&!music);
  uiEl('mixLevel').value=(!music&&!c.song||c.noSong)?0:c.songLevel??(c.song?70:musicSettings.musicVol);
  uiEl('mixSound').value=c.sound==='off'?0:c.clipVolume??100;
@@ -87,6 +109,63 @@ for(const id of ['mixLevel','mixSound']){
  };
  el.onchange=()=>ui();
 }
+async function useVideoSound(video){
+ const target=current();
+ if(!video||!target||busy||playing)return;
+ const forProject=uiEl('videoSoundScope').value==='project';
+ const notice=uiEl('videoSoundStatus');
+ busy=true;lock();
+ notice.textContent='Načítavam zvuk videa…';
+ let input;
+ try{
+  await audio();
+  const M=await loadPrecision();
+  input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(video)});
+  const track=await input.getPrimaryAudioTrack();
+  if(!track)throw Error('Toto video neobsahuje zvukovú stopu.');
+  const output=new M.Output({format:new M.WavOutputFormat(),target:new M.BufferTarget()});
+  const extract=await M.Conversion.init({
+   input,output,tracks:'primary',video:{discard:true},
+   audio:{codec:'pcm-s16',numberOfChannels:2,sampleRate:48000}
+  });
+  if(!extract.isValid)throw Error('Zvukový formát tohto videa sa nepodarilo spracovať.');
+  extract.onProgress=progress=>{
+   notice.textContent='Spracúvam zvuk · '+Math.floor(progress*100)+' %';
+  };
+  await extract.execute();
+  const bytes=output.target.buffer;
+  if(!bytes?.byteLength)throw Error('Vo videu sa nepodarilo prečítať zvuk.');
+  const file=new File([bytes],video.name.replace(/\.[^.]+$/,'')+' – zvuk.wav',{type:'audio/wav'});
+  const buffer=await ac.decodeAudioData(bytes);
+  busy=false;
+  checkpoint();
+  if(forProject){
+   music={file,duration:buffer.duration};
+   musicBuffer=buffer;
+   Object.assign(musicSettings,{musicOffset:0,musicEnd:0,musicAt:0,musicLoop:'no'});
+  }else{
+   if(typeof WeakRef==='function')clipBuffers.set(file,new WeakRef(buffer));
+   target.song={file,duration:buffer.duration};
+   target.noSong=false;target.songAge=0;target.songOffset=0;
+  }
+  $('result').classList.add('hidden');
+  notice.textContent=forProject?'Zvuk bol pridaný ako spoločná stopa.':'Zvuk bol pridaný k vybranému záberu.';
+ }catch(error){
+  notice.textContent='Zvuk sa nepodarilo pridať. '+error.message;
+ }finally{
+  input?.dispose();
+  busy=false;ui();
+ }
+}
+uiEl('videoSoundUse').onclick=()=>useVideoSound(
+ clips.find(clip=>clip.id===uiEl('videoSoundSource').value)?.file
+);
+uiEl('videoSoundBrowse').onclick=()=>uiEl('videoSoundFile').click();
+uiEl('videoSoundFile').onchange=e=>{
+ const file=e.target.files[0];e.target.value='';
+ if(file)useVideoSound(file);
+};
+
 mixSync();
 const personalPlayer=new Audio();personalPlayer.preload='none';
 const local=t=>'./'+t.path;
