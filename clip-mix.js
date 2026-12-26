@@ -50,12 +50,15 @@ function scheduleRetained(context,destination,buffer,run,from,to,when){
   return src;
 }
 
-async function extractVideoSound(video,progress){
+async function extractVideoSound(video,progress,{allowSilent=false}={}){
   const M=await loadPrecision();
   const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(video)});
   try{
     const track=await input.getPrimaryAudioTrack();
-    if(!track)throw Error('Toto video neobsahuje zvukovú stopu.');
+    if(!track){
+      if(allowSilent)return null;
+      throw Error('Toto video neobsahuje zvukovú stopu.');
+    }
     const picture=await input.getPrimaryVideoTrack();
     const delay=await track.getFirstTimestamp()-(picture?await picture.getFirstTimestamp():0);
     const output=new M.Output({format:new M.WavOutputFormat(),target:new M.BufferTarget()});
