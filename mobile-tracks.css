@@ -61,3 +61,4 @@ body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!import
 #mobileTracks #mtCutaway{width:100%;margin-top:3px;color:#d7ff9a}
 #cutawayDialog{width:min(450px,calc(100% - 24px))}
 #cutawayDialog input,#cutawayDialog select{width:100%}
+[data-backup="download"]:not(.hidden){display:block;padding:10px 0;color:#d7ff9a;text-decoration:underline}
