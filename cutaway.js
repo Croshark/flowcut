@@ -55,7 +55,7 @@
   clips.forEach((clip,i)=>{
    if(clip.kind==='video'&&clip!==target)source.add(new Option((i+1)+' · '+clip.file.name,clip.id));
   });
-  chosenFile=null;notice.textContent='';$('cutawayName').textContent='';
+  chosenFile=null;upload.value='';notice.textContent='';$('cutawayName').textContent='';
   $('cutawayOffset').value='0';$('cutawayLength').value='1';
   dialog.showModal();
  }
