@@ -40,6 +40,15 @@ def exercise(page, url):
       current().end=1.5;
       ui();
     }""")
+    page.wait_for_selector("#mtRail .mt-block")
+    assert page.locator("#mtRail .mt-row").count() == 4
+    page.tap("#mtMore")
+    box = page.locator("#mtArea").bounding_box()
+    page.touchscreen.tap(box["x"] + box["width"] / 2 + 80, box["y"] + 10)
+    page.wait_for_function('Math.abs(scrubPosition - .5) < .02')
+    page.tap('#mtKeys [aria-label="Pôvodný zvuk"]')
+    assert not page.locator("#mtVolume").is_visible()  # still photo
+    page.tap('#mtKeys [aria-label="Video"]')
     page.click("#previewExpand")
     assert page.locator("#screenViewer[open] #canvas").is_visible()
     page.click("#screenPlay")

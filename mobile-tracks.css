@@ -1,0 +1,43 @@
+#mobileTracks[hidden],#mobileTracks [hidden],body.studio-desktop #mobileTracks{display:none!important}
+body.flow-has-clips:not(.studio-desktop) .studio-preview-group .stage{height:clamp(155px,28dvh,350px)!important;min-height:0!important}
+body.flow-has-clips:not(.studio-desktop) .studio-preview-group #canvas{max-height:100%!important;object-fit:contain}
+body.flow-has-clips:not(.studio-desktop) .studio-preview-group :is(.actions,#draftBar,#fxVisibleStatus){margin:4px 0!important}
+#mobileTracks{margin:0 -6px 6px;background:#0b0f16;border-radius:13px;color:white;overflow:hidden;font:600 12px system-ui}
+#mobileTracks button{padding:0 9px;width:auto;min-width:34px;height:34px;min-height:0;margin:0;font:650 12px system-ui;white-space:nowrap;display:grid;place-items:center;border:0;background:#232c39;color:white;border-radius:9px}
+#mobileTracks .mt-top,#mtTools{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:4px}
+#mobileTracks .mt-top button,#mobileTracks #mtAdd{font-size:21px}
+#mtTime,#mtPct{font:600 12px ui-monospace,monospace;color:#e3eaf3;white-space:nowrap}
+#mtArea{position:relative;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#191e27}
+#mtRail{position:relative;left:50%;width:100%;will-change:transform}
+#mtArea>i{position:absolute;inset:2px auto 0 calc(50% - 1px);width:2px;background:white;box-shadow:0 0 4px #0008;pointer-events:none}
+.mt-ruler{height:24px;position:relative;background:linear-gradient(to right,#627183 1px,transparent 1px) left bottom repeat-x}
+.mt-ruler span{position:absolute;color:#aab8ca;font-size:10px}
+.mt-row{height:39px;position:relative}
+.mt-row[data-lane="2"]{height:53px}
+.mt-block{position:absolute;top:0;bottom:3px;display:flex;align-items:center;overflow:hidden;background:#d04b06;border-radius:6px;border-right:1px solid #111;white-space:nowrap}
+.mt-block span{position:absolute;left:7px;right:4px;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #0007;pointer-events:none}
+.mt-block.muted{background:#292f39!important;color:#c5cfdd}
+.mt-block.active{outline:2px solid #fff;outline-offset:-2px}
+.mt-row[data-lane="1"] .mt-block{background:#c00694}
+#mobileTracks .mt-block canvas{position:absolute;bottom:0;left:0;width:100%!important;height:22px!important;opacity:.29;pointer-events:none;background:transparent}
+.mt-row[data-lane="2"] .mt-block{background:#455972}
+.mt-row[data-lane="2"] span{right:auto;top:5px;padding:1px 4px;background:#0009;border-radius:4px}
+.mt-block img{height:100%;width:0;flex:1;object-fit:cover;pointer-events:none}
+.mt-row[data-lane="3"] .mt-block{background:#087469}
+#mtKeys{position:absolute;left:0;top:24px;bottom:0;background:#101620}
+#mobileTracks .mt-key{background:none;width:39px;height:39px;border-radius:0;color:#a7b2c2}
+#mobileTracks .mt-key:nth-child(3){height:53px}
+#mobileTracks .mt-key[aria-pressed=true]{color:#ccff58;background:#283240}
+#mtKeys svg{width:19px;height:19px}
+#mobileTracks #mtAdd{position:absolute;right:5px;top:110px;background:white;color:#101520}
+#mtTools{min-height:43px}
+#mtTools strong{margin-right:auto;white-space:nowrap;font-size:11px}
+#mtTools #mtVolume{flex:1;width:40px;min-width:30px;padding:0;margin:0;accent-color:#ccff58}
+#mtTools #mtEdit{color:#ccff58}
+@media(max-width:420px){#mtTools[data-lane="1"] strong:has(~input:not([hidden])){display:none}}
+
+#mobileTracks .mt-master{width:100%;font-size:11px;color:#b1d6cd;background:#142725}
+body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!important;min-height:0!important;font-size:11px!important}
+@media(max-height:800px){
+ body.flow-has-clips:not(.studio-desktop) .studio-preview-group .stage{height:clamp(150px,calc(100dvh - 605px),230px)!important}
+}
