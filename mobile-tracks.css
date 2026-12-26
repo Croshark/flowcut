@@ -58,3 +58,6 @@ body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!import
 #mtKeys,#mobileTracks #mtAdd{z-index:4}
 #mobileTracks #mtTransition{color:#d7ff9a}
 @media(max-width:370px){#mobileTracks #mtTools button{padding-inline:6px}}
+#mobileTracks #mtCutaway{width:100%;margin-top:3px;color:#d7ff9a}
+#cutawayDialog{width:min(450px,calc(100% - 24px))}
+#cutawayDialog input,#cutawayDialog select{width:100%}

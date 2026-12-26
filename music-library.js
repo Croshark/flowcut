@@ -116,27 +116,11 @@ async function useVideoSound(video){
  const notice=uiEl('videoSoundStatus');
  busy=true;lock();
  notice.textContent='Načítavam zvuk videa…';
- let input;
  try{
   await audio();
-  const M=await loadPrecision();
-  input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(video)});
-  const track=await input.getPrimaryAudioTrack();
-  if(!track)throw Error('Toto video neobsahuje zvukovú stopu.');
-  const output=new M.Output({format:new M.WavOutputFormat(),target:new M.BufferTarget()});
-  const extract=await M.Conversion.init({
-   input,output,tracks:'primary',video:{discard:true},
-   audio:{codec:'pcm-s16',numberOfChannels:2,sampleRate:48000}
-  });
-  if(!extract.isValid)throw Error('Zvukový formát tohto videa sa nepodarilo spracovať.');
-  extract.onProgress=progress=>{
+  const {buffer,file}=await extractVideoSound(video,progress=>{
    notice.textContent='Spracúvam zvuk · '+Math.floor(progress*100)+' %';
-  };
-  await extract.execute();
-  const bytes=output.target.buffer;
-  if(!bytes?.byteLength)throw Error('Vo videu sa nepodarilo prečítať zvuk.');
-  const file=new File([bytes],video.name.replace(/\.[^.]+$/,'')+' – zvuk.wav',{type:'audio/wav'});
-  const buffer=await ac.decodeAudioData(bytes);
+  });
   busy=false;
   checkpoint();
   if(forProject){
@@ -153,7 +137,6 @@ async function useVideoSound(video){
  }catch(error){
   notice.textContent='Zvuk sa nepodarilo pridať. '+error.message;
  }finally{
-  input?.dispose();
   busy=false;ui();
  }
 }

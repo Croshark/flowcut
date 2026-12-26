@@ -173,7 +173,7 @@ const FlowPlayback=(()=>{
   // split shares one decoder, even when its parts have different visual grades.
   async function native(run){
     const {plan,at,end}=run;
-    const runs=FlowCuts.sources(plan,originalLevel).filter(p=>p.end>at+1e-8&&p.start<end-1e-8);
+    const runs=FlowCuts.sources(plan,nativeOriginalLevel).filter(p=>p.end>at+1e-8&&p.start<end-1e-8);
     const songs=FlowCuts.songs(plan).filter(p=>p.end>at&&p.start<end&&!p.c.noSong&&(p.c.song||music));
     const players=[];
     const prepare=async(i)=>{
@@ -209,6 +209,8 @@ const FlowPlayback=(()=>{
     const preload=i=>prepare(i).catch(e=>{if(!run.closed)run.error=e});
     const prepared=[preload(0),preload(1)];
     const buffers=await Promise.all(songs.map(p=>p.c.song?clipBuffer(p.c):musicBuffer));
+    const retained=retainedRuns(plan).filter(r=>r.end>at&&r.at<end);
+    const retainedBuffers=await Promise.all(retained.map(r=>retainedBuffer(r.sound)));
     let vi=0,lastDraw=-Infinity;
     for(let i=0;i<runs.length;i++){
       const group=runs[i],player=await prepared[i];
@@ -223,6 +225,7 @@ const FlowPlayback=(()=>{
       if(!i){
         present(run,run.views[vi],at,player.medium);
         start(run);lastDraw=0;
+        retained.forEach((r,j)=>keep(run,scheduleRetained(ac,musicGain,retainedBuffers[j],r,at,end,run.zero)));
         songs.forEach((s,j)=>{
           const a=Math.max(s.start,at),b=Math.min(end,s.end);
           keep(run,scheduleSong(ac,musicGain,buffers[j],s,a-s.start,b-a,plan.at(-1).end,run.zero+(a-at)));

@@ -120,6 +120,7 @@ async function unavailableSource(){
   const files=new Map();
   clips.forEach((c,i)=>{
     if(!files.has(c.file))files.set(c.file,{kind:c.kind,label:'Klip '+(i+1)});
+    if(c.retainedSound&&!files.has(c.retainedSound.file))files.set(c.retainedSound.file,{kind:'audio',label:'Pôvodný zvuk pri klipe '+(i+1)});
     const song=c.noSong?null:c.song||music;
     if(song&&!files.has(song.file))files.set(song.file,{kind:'audio',label:'Hudba pri klipe '+(i+1)});
   });
@@ -199,6 +200,7 @@ $('recoverInput').onchange=async e=>{
       if(photo){images.set(c.id,Promise.resolve(photo));makeThumb(c,photo)}
     }
     if(c.song?.file===old)c.song={...c.song,file};
+    if(c.retainedSound?.file===old)c.retainedSound={...c.retainedSound,file};
   }
   if(music?.file===old){music={...music,file};musicBuffer=null}
   $('result').classList.add('hidden');

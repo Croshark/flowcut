@@ -15,6 +15,66 @@ function originalLevel(c) {
   if(c.sound==='off') return 0;
   return (c.song || c.noSong || !music ? 1 : musicSettings.videoVol/100)*(c.clipVolume??100)/100;
 }
+const nativeOriginalLevel=c=>c.retainedSound?0:originalLevel(c);
+
+// Keep consecutive pieces together so there is no gain dip at a cutaway.
+function retainedRuns(plan){
+  const runs=[];
+  for(const slot of plan){
+    const c=slot.c, sound=c.retainedSound,volume=originalLevel(c);
+    if(!sound||!volume)continue;
+    const start=sound.offset+c.start*sound.factor;
+    const rate=c.speed*sound.factor;
+    const previous=runs.at(-1);
+    if(previous&&previous.sound.file===sound.file&&previous.rate===rate&&previous.volume===volume&&
+      Math.abs(previous.end-slot.start)<1e-7&&Math.abs(previous.start+(previous.end-previous.at)*rate-start)<1e-7){
+      previous.end=slot.end;
+    }else runs.push({sound,start,rate,volume,at:slot.start,end:slot.end});
+  }
+  return runs;
+}
+async function retainedBuffer(sound){
+  return clipBuffer({song:sound});
+}
+function scheduleRetained(context,destination,buffer,run,from,to,when){
+  const fromTrack=run.at-run.start/run.rate;
+  const start=Math.max(from,run.at,fromTrack);
+  const end=Math.min(to,run.end,fromTrack+buffer.duration/run.rate);
+  if(end<=start)return null;
+  const src=context.createBufferSource(), gain=context.createGain();
+  src.buffer=buffer;src.playbackRate.value=run.rate;
+  gain.gain.value=run.volume;src.connect(gain);gain.connect(destination);
+  const scheduled=when+start-from;
+  src.start(scheduled,Math.max(0,(start-fromTrack)*run.rate));
+  src.stop(scheduled+end-start);
+  return src;
+}
+
+async function extractVideoSound(video,progress){
+  const M=await loadPrecision();
+  const input=new M.Input({formats:M.ALL_FORMATS,source:new M.BlobSource(video)});
+  try{
+    const track=await input.getPrimaryAudioTrack();
+    if(!track)throw Error('Toto video neobsahuje zvukovú stopu.');
+    const picture=await input.getPrimaryVideoTrack();
+    const delay=await track.getFirstTimestamp()-(picture?await picture.getFirstTimestamp():0);
+    const output=new M.Output({format:new M.WavOutputFormat(),target:new M.BufferTarget()});
+    const extract=await M.Conversion.init({
+      input,output,tracks:'primary',video:{discard:true},
+      audio:{codec:'pcm-s16',numberOfChannels:2,sampleRate:48000}
+    });
+    if(!extract.isValid)throw Error('Zvukový formát tohto videa sa nepodarilo spracovať.');
+    if(progress)extract.onProgress=progress;
+    await extract.execute();
+    const bytes=output.target.buffer;
+    if(!bytes?.byteLength)throw Error('Vo videu sa nepodarilo prečítať zvuk.');
+    const file=new File([bytes],video.name.replace(/\.[^.]+$/,'')+' – zvuk.wav',{type:'audio/wav'});
+    const buffer=await ac.decodeAudioData(bytes);
+    if(typeof WeakRef==='function')clipBuffers.set(file,new WeakRef(buffer));
+    return {file,buffer,delay};
+  }finally{input.dispose()}
+}
+
 // The same time calculations drive realtime playback and the offline MP4 mix.
 function scheduleSong(context, destination, buffer, slot, from, length, totalLength, when) {
   const c=slot.c, own=!!c.song;
@@ -82,7 +142,7 @@ function sourceEnvelope(context,destination,slot,whole,origin){
 async function precisionAudio(M,plan,inputs,duration,t,origin=0){
   const end=origin+duration,whole=plan.at(-1).end;
   const active=p=>p.end>origin+1e-8&&p.start<end-1e-8;
-  const pieces=FlowCuts.sources(plan,originalLevel).filter(p=>active(p)&&p.c.kind==='video'&&p.volume);
+  const pieces=FlowCuts.sources(plan,nativeOriginalLevel).filter(p=>active(p)&&p.c.kind==='video'&&p.volume);
   const songs=FlowCuts.songs(plan).filter(p=>active(p)&&!p.c.noSong&&(p.c.song||music));
   const tracks=new Map();
   for(const {c} of pieces){
@@ -94,7 +154,8 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
       tracks.set(c.file,track);
     }
   }
-  if(!songs.length&&!tracks.size)return null;
+  const retained=retainedRuns(plan).filter(r=>r.end>origin&&r.at<end);
+  if(!songs.length&&!tracks.size&&!retained.length)return null;
   const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
   if(!Offline)throw Error('Zariadenie nepodporuje offline spracovanie zvuku.');
   if(duration>300)throw Error('PRO export so zvukom má zatiaľ limit 5 minút kvôli pamäti zariadenia.');
@@ -121,6 +182,11 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
       src.start(when,from-chunk.timestamp);
       src.stop(when+(to-from)/c.speed);
     }
+  }
+  if(retained.length&&!ac)await audio();
+  for(const run of retained){
+    const buffer=await retainedBuffer(run.sound);assert(t);
+    scheduleRetained(offline,offline.destination,buffer,run,origin,end,0);
   }
   if(songs.length){
     if(!ac)await audio();

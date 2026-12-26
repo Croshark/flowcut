@@ -36,7 +36,7 @@
     }
     const audio=song=>song&&({...song,file:reference(song.file)});
     const rows=projects.map(p=>({...p,music:audio(p.music),clips:p.clips.map(c=>
-      ({...c,file:reference(c.file),song:audio(c.song)}))}));
+      ({...c,file:reference(c.file),song:audio(c.song),retainedSound:audio(c.retainedSound)}))}));
     const manifest=new TextEncoder().encode(JSON.stringify({assets,rows}));
     if(manifest.length>manifestLimit)throw Error('Záloha obsahuje príliš veľa metadát.');
     const header=new Uint8Array(headerSize);
@@ -72,7 +72,7 @@
       return {...p,id:crypto.randomUUID(),draft:false,music:audio(p.music),clips:p.clips.map(c=>{
         if(!['image','video'].includes(c?.kind)||![c.start,c.end,c.speed].every(Number.isFinite)||c.end<=c.start||c.speed<=0)
           throw Error('Záloha obsahuje neplatný klip.');
-        return {...c,file:source(c.file),song:audio(c.song)};
+        return {...c,file:source(c.file),song:audio(c.song),retainedSound:audio(c.retainedSound)};
       })};
     });
     await store('readwrite',s=>{
