@@ -6,7 +6,7 @@
  root.setAttribute('aria-label','Časová os projektu');
  root.innerHTML='<div class="mt-top"><button id="mtLess" aria-label="Oddialiť">−</button><output id="mtTime"></output><button id="mtMore" aria-label="Priblížiť">+</button></div>'+
  '<div id="mtArea"><div id="mtRail"></div><div id="mtKeys"></div><i></i><button id="mtAdd" aria-label="Pridať záber">+</button></div>'+
- '<div id="mtTools"><strong></strong><button id="mtFirst"></button><input id="mtVolume" type="range" min="0" max="100"><output id="mtPct"></output><button id="mtEdit"></button></div>';
+ '<div id="mtTools"><strong></strong><button id="mtFirst"></button><input id="mtVolume" type="range" min="0" max="100"><output id="mtPct"></output><button id="mtEdit"></button><button id="mtTransition">Prechod</button></div>';
  document.querySelector('.studio-preview-group .pro-tools').before(root);
  const master=studioNode('button','mt-master');
  root.append(master);
@@ -50,6 +50,9 @@
   const label=tools.querySelector('strong');
   label.textContent=lanes[lane]+' · '+(idx+1);
   first.hidden=false;edit.hidden=false;
+  const transition=$('mtTransition');
+  transition.hidden=lane!==2||clips.length<2;
+  transition.onclick=()=>FlowTransitions.open(Math.max(1,idx));
   master.hidden=lane!==3||!available||!music||c.song||c.noSong;
   master.textContent='Spoločná hlasitosť videí · '+musicSettings.videoVol+' %   ›';
   vol.hidden=$('mtPct').hidden=!audio||!available;
@@ -155,6 +158,12 @@
     block(3,p,a,b,'Pôvodný zvuk · '+v+' %',!v);
    }
   }
+  for(const p of plan.slice(1)){
+   const marker=FlowTransitions.marker(p.index,p.c.transition);
+   marker.style.left=p.start*scale+'px';
+   marker.disabled=locked();
+   rows[2].append(marker);
+  }
  }
  function refresh(){
   queued=false;
@@ -163,7 +172,7 @@
   if(drag)return;
   move(+$('projectSeek').value);controls();
   const plan=studioClipPlan(clips);
-  const sig=JSON.stringify([scale,music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
+  const sig=JSON.stringify([scale,music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.transition,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
   if(signature!==sig){signature=sig;draw(plan)}
   rail.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
   rail.querySelector('[data-lane="'+lane+'"] [data-index="'+idx+'"]')?.classList.add('active');

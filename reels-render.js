@@ -20,18 +20,26 @@ const ReelRender = (() => {
     const incoming = time < duration/2;
     const kind = incoming ? (i && c.transition) : list[i+1]?.transition;
     if (!kind || kind === 'none') return;
-    const half = Math.min(duration*.42,kind === 'burn' ? .33 : kind === 'dip' ? .22 : .17);
+    const half = Math.min(duration*.42,kind === 'burn' ? .33 : ['dip','white','shutter'].includes(kind) ? .22 : .17);
     const t = unit(1-(incoming ? time : duration-time)/half);
     if (!t) return;
     const {width:w,height:h} = ctx.canvas;
     ctx.save();
-    if (kind === 'dip') {
-      ctx.fillStyle = 'rgba(0,0,0,'+(t*t*(3-2*t))+')'; ctx.fillRect(0,0,w,h);
+    const power=t*t*(3-2*t);
+    if (kind === 'dip' || kind === 'white') {
+      ctx.globalAlpha=power;
+      ctx.fillStyle=kind === 'white' ? '#fff' : '#000';
+      ctx.fillRect(0,0,w,h);
+    } else if (kind === 'shutter') {
+      const edge=Math.ceil(h*power/2);
+      ctx.fillStyle='#000';
+      ctx.fillRect(0,0,w,edge);
+      ctx.fillRect(0,h-edge,w,edge);
     } else if (kind === 'burn') {
       light(ctx, incoming ? 1-t/2 : t/2,1,'#ff9944');
     } else {
       copyFrame(ctx.canvas);
-      const power = t*t*(3-2*t), dir = incoming ? 1 : -1;
+      const dir = incoming ? 1 : -1;
       const scale = 1+power*(kind === 'push' ? .24 : .34);
       const dx = kind === 'whip' ? dir*w*power*.16 : 0;
       for(let j=0;j<5;j++) {

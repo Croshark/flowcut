@@ -41,3 +41,20 @@ body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!import
 @media(max-height:800px){
  body.flow-has-clips:not(.studio-desktop) .studio-preview-group .stage{height:clamp(150px,calc(100dvh - 605px),230px)!important}
 }
+
+#cutTransitions{width:min(460px,calc(100% - 24px))}
+#cutTransitionOptions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+#cutTransitions .cut-transition-option{display:grid;gap:4px;text-align:left;white-space:normal;min-height:60px;padding:8px}
+#cutTransitions .cut-transition-option small{color:#bac6d8;font-weight:400}
+#cutTransitions .cut-transition-option[aria-pressed=true]{border-color:#b8fa59;background:#2c3b25;color:#d7ff9a}
+.studio-track-rail .cut-transition-marker,#mobileTracks .cut-transition-marker{
+ position:absolute;z-index:3;top:50%;transform:translate(-50%,-50%);
+ width:30px;min-width:30px;height:30px;padding:0;border:1px solid #6b819a;border-radius:8px;
+ background:#122337;color:#fff;line-height:1;font-size:15px
+}
+.studio-track-rail .cut-transition-marker[data-active=true],#mobileTracks .cut-transition-marker[data-active=true]{
+ border-color:#b8fa59;color:#d7ff9a;background:#304421
+}
+#mtKeys,#mobileTracks #mtAdd{z-index:4}
+#mobileTracks #mtTransition{color:#d7ff9a}
+@media(max-width:370px){#mobileTracks #mtTools button{padding-inline:6px}}

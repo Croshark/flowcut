@@ -11,7 +11,7 @@
     fxStrength: 55, fxBpm: 100, fxFrom: 0, fxTo: 0, fxMotion: true,
     fxAge: 0, fxX: 50, fxY: 50
   };
-  const transitions = { none: 'Ostrý strih', whip: 'Švih', push: 'Nárazový zoom', burn: 'Filmový presvit', dip: 'Cez čiernu' };
+  const transitions = { none: 'Ostrý strih', whip: 'Švih', push: 'Nárazový zoom', burn: 'Filmový presvit', dip: 'Cez čiernu', white: 'Cez bielu', shutter: 'Clona' };
   const animations = { none: 'Bez animácie', slide: 'Výsuv', pop: 'Náraz', reveal: 'Odhalenie' };
   const accents = { whip: '#a9fc54', push: '#ac99ff', burn: '#ffac66', dip: '#8dd8ff', none: '#c4ccd9' };
   const styles = {
