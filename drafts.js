@@ -111,7 +111,7 @@ const Drafts=(()=>{
  }
  function guard(next){
    if(busy||playing||prompt.open)return;
-   if(!clips.length||(!failed&&!pending&&[base,acknowledged].includes(signature(data())))){next();return}
+   if(!clips.length||(!failed&&!pending&&written===signature(data())&&[base,acknowledged].includes(written))){next();return}
    flush();
    $('draftName').value=$('projectName').value;
    $('draftInfo').textContent='Koncept zostane v tomto zariadení. Uložením aktualizuješ verziu v Moje projekty.';

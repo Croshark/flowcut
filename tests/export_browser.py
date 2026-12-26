@@ -68,20 +68,26 @@ def exercise(page, url):
     page.click("#motionGallery")
     page.wait_for_selector("#recoverMedia")
     assert "test.png" in page.inner_text("#motionExportStatus")
-    page.evaluate("""()=>{
-      const file=current().file;
+    page.evaluate("""async()=>{
+      const photo=document.createElement('canvas');
+      photo.width=120;photo.height=80;
+      photo.getContext('2d').fillRect(0,0,20,20);
+      const blob=await new Promise(resolve=>photo.toBlob(resolve));
       const dt=new DataTransfer();
-      dt.items.add(new File([file],file.name,{type:file.type}));
+      dt.items.add(new File([blob],'nahradna-fotka.png',{type:blob.type}));
       $('recoverInput').files=dt.files;
       return $('recoverInput').onchange({target:$('recoverInput')});
     }""")
-    assert page.evaluate('current().end===1.5 && !missingSource')
+    assert page.evaluate('current().end===1.5 && current().file.name==="nahradna-fotka.png" && !missingSource')
+    assert page.evaluate('async()=> (await store("readonly",s=>s.get("draft:"+cineProjectId))).clips[0].file.name==="nahradna-fotka.png"')
     page.click("#motionGallery")
     page.click("#recoverExport")
     assert page.evaluate('$("qualityEngine").value==="realtime"')
     page.evaluate('()=>{loadPrecision=window.oldLoader}')
-    page.wait_for_function('$("motionProgress").value>0')
-    page.click("#motionCancel")
+    page.wait_for_function("""()=>{
+      if(!motionEncoding || !$('motionProgress').value || $('motionCancel').disabled)return false;
+      $('motionCancel').click();return true;
+    }""")
     page.wait_for_function("!motionEncoding")
     assert page.evaluate('!motionReadyFile && motionExport.dataset.phase==="setup"')
 
