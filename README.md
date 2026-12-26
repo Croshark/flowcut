@@ -1,4 +1,4 @@
-# FLOWCUT PRO 0.25 — Reels Studio
+# FLOWCUT PRO 0.26 — Reels Studio
 
 [Otvoriť Flowcut](https://croshark.github.io/flowcut/) · Slovenský editor videa pre mobil a počítač. Pracuje lokálne v prehliadači. Zdrojové zábery zostávajú v zariadení.
 

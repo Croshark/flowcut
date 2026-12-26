@@ -53,6 +53,8 @@ function motionExportMeta(){
   $('destinationHint').textContent=destinationHint(dest);
 }
 function exportView(phase,message='',error=false){
+  $('motionRecovery').classList.add('hidden');
+  if(phase!=='setup')missingSource=null;
   motionExport.dataset.phase=phase;
   for(const [step,id] of [['setup','motionSetup'],['render','motionRendering'],['ready','motionReady']]){
     $(id).classList.toggle('hidden',step!==phase);
@@ -80,6 +82,7 @@ function openMotionExport(){
   $('motionSettings').open=false;
   $('captionPanel').open=false;
   motionExportMeta();
+  missingSource=null;
   exportView('setup');
   motionExport.showModal();
   motionExport.scrollTop=0;
@@ -103,6 +106,92 @@ function exportPhase(message){
   status(message);
   if(motionEncoding)$('motionPhase').textContent=message;
 }
+// Probe only after a failure. A File can retain its name and size after the
+// underlying photo-library item has become inaccessible.
+async function probeSource(file){
+  if(!file?.size)throw Error('Prázdny súbor');
+  for(const start of new Set([0,Math.max(0,file.size-32)])){
+    const part=file.slice(start,start+32);
+    const bytes=await qualityTimeout(part.arrayBuffer(),5000,'Čítanie súboru');
+    if(!bytes.byteLength)throw Error('Chýbajú dáta');
+  }
+}
+async function unavailableSource(){
+  const files=new Map();
+  clips.forEach((c,i)=>{
+    if(!files.has(c.file))files.set(c.file,{kind:c.kind,label:'Klip '+(i+1)});
+    const song=c.noSong?null:c.song||music;
+    if(song&&!files.has(song.file))files.set(song.file,{kind:'audio',label:'Hudba pri klipe '+(i+1)});
+  });
+  for(const [file,info] of files){
+    if(motionCancelled)break;
+    try{await probeSource(file)}catch{return {...info,file}}
+  }
+  return null;
+}
+let missingSource=null;
+async function offerRecovery(pro,error,report){
+  const phase=$('motionPhase').textContent;
+  $('motionPhase').textContent='Overujem dostupnosť zdrojov…';
+  missingSource=await unavailableSource();
+  if(motionCancelled){exportView('setup','Export je zastavený.');return}
+  const ai=clips.some(needsPersonAI);
+  const supported=!!(window.MediaRecorder&&canvas.captureStream);
+  const retry=!missingSource&&!ai&&supported&&(pro||+$('motionQuality').value>720||+$('motionFps').value>30);
+  const unknown=error?.name==='NotFoundError'||/object can not be found|object cannot be found/i.test(report);
+  const message=missingSource?missingSource.label+' – súbor „'+missingSource.file.name+'“ sa nedá prečítať.':
+    unknown?'Export sa prerušil. Posledný krok – '+phase:report||'Video sa nepodarilo vytvoriť.';
+  exportView('setup',message,true);
+  $('motionSettings').open=true;
+  $('motionRecovery').classList.remove('hidden');
+  $('recoverMedia').classList.toggle('hidden',!missingSource);
+  $('recoverExport').classList.toggle('hidden',!retry);
+  $('recoverExport').textContent=pro?'Skúsiť kompatibilný export':'Skúsiť HD 720p · 30 FPS';
+  $('recoveryHint').textContent=missingSource?
+    'Vyber rovnaký originál z Fotiek alebo Súborov. Strih a nastavenia zostanú zachované.':
+    retry?'Video sa vytvorí v reálnom čase. Nechaj aplikáciu otvorenú až do konca.':
+    ai?'Duch AI a Neon AI potrebujú PRO. Skús HD 720p a 30 FPS.':
+    'Skontroluj prehrávanie klipov aj hudby. Projekt zostal v editore.';
+}
+$('recoverExport').onclick=()=>{
+  if(motionEncoding||busy||playing)return;
+  if($('qualityEngine').value==='realtime')$('motionQuality').value='720';
+  $('qualityEngine').value='realtime';
+  motionEncode(false);
+};
+$('recoverMedia').onclick=()=>{
+  if(!missingSource||motionEncoding)return;
+  const input=$('recoverInput');
+  input.accept=missingSource.kind+'/*';input.value='';input.click();
+};
+$('recoverInput').onchange=async e=>{
+  const file=e.target.files[0],source=missingSource;
+  if(!file||!source||motionEncoding||busy||playing)return;
+  const old=source.file;
+  const notice=$('motionExportStatus');
+  if(file.name!==old.name||file.size!==old.size){
+    notice.textContent='Nesúhlasí názov alebo veľkosť. Vyber originál „'+old.name+'“.';
+    return;
+  }
+  try{await probeSource(file)}catch{
+    notice.textContent='Súbor sa stále nedá prečítať. Stiahni originál do zariadenia a skús znova.';
+    return;
+  }
+  if(!motionExport.open||source!==missingSource||motionEncoding||busy||playing)return;
+  checkpoint();
+  for(const c of clips){
+    if(c.file===old){
+      const url=URL.createObjectURL(file);
+      URL.revokeObjectURL(c.url);c.url=url;c.file=file;
+      images.delete(c.id);thumbs.delete(c.id);
+    }
+    if(c.song?.file===old)c.song={...c.song,file};
+  }
+  if(music?.file===old){music={...music,file};musicBuffer=null}
+  $('result').classList.add('hidden');
+  missingSource=null;ui();preview();
+  exportView('setup','Súbor je znova pripojený. Spusti export.');
+};
 async function motionEncode(instagram){
   if(motionEncoding||busy||playing||!clips.length)return;
   if(instagram){
@@ -127,7 +216,7 @@ async function motionEncode(instagram){
   exportProgress(0,pro?0:total(),pro?'frames':'time');
   exportPhase('Pripravujem export…');
   try{
-    await (pro?precisionExport():realtimeExport());
+    const error=await (pro?precisionExport():realtimeExport());
     $('motionCancel').disabled=true;
     if(motionCancelled){
       const message='Export je zastavený. Projekt ostal zachovaný.';
@@ -137,7 +226,7 @@ async function motionEncode(instagram){
     }
     const report=$('status').textContent;
     if(!exportFile||exportFile===old||$('result').classList.contains('hidden')){
-      exportView('setup',report||'Video sa nepodarilo vytvoriť.',true);
+      await offerRecovery(pro,error,report);
       return;
     }
     motionReadyFile=exportFile;

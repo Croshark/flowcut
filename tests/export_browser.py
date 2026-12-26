@@ -58,9 +58,28 @@ def exercise(page, url):
 
     page.click("#export")
     page.locator("#motionDestinations label").last.click()
-    page.click("#motionSettings summary")
-    page.select_option("#qualityEngine", "realtime")
+    # Simulate the iOS file error, first with a lost source and then
+    # with a readable file but an unavailable encoder.
+    page.evaluate("""()=>{
+      window.oldLoader=loadPrecision;
+      loadPrecision=async()=>{throw new DOMException('The object can not be found here.','NotFoundError')};
+      current().file.slice=()=>{throw Error('offline')};
+    }""")
     page.click("#motionGallery")
+    page.wait_for_selector("#recoverMedia")
+    assert "test.png" in page.inner_text("#motionExportStatus")
+    page.evaluate("""()=>{
+      const file=current().file;
+      const dt=new DataTransfer();
+      dt.items.add(new File([file],file.name,{type:file.type}));
+      $('recoverInput').files=dt.files;
+      return $('recoverInput').onchange({target:$('recoverInput')});
+    }""")
+    assert page.evaluate('current().end===1.5 && !missingSource')
+    page.click("#motionGallery")
+    page.click("#recoverExport")
+    assert page.evaluate('$("qualityEngine").value==="realtime"')
+    page.evaluate('()=>{loadPrecision=window.oldLoader}')
     page.wait_for_function('$("motionProgress").value>0')
     page.click("#motionCancel")
     page.wait_for_function("!motionEncoding")

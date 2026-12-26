@@ -297,7 +297,7 @@ const FlowPlayback=(()=>{
       index:Math.max(0,plan.findIndex(p=>p.end>at+1e-8)),nodes:new Set(),cleanup:[]};
     let run=make();
     try{
-      if(window.VideoDecoder&&views.some(p=>p.c.kind==='video')&&plan.length>1){
+      if(!begin&&window.VideoDecoder&&views.some(p=>p.c.kind==='video')&&plan.length>1){
         try{await buffered(run);return}
         catch(e){
           check(run);
