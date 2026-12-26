@@ -241,6 +241,7 @@ async function motionEncode(instagram){
 function releaseFinishedPreview(){
   if(finishedPreviewURL){
     const player=$('finishedPreview');
+    player.ondurationchange=null;
     player.pause();
     player.removeAttribute('src');
     player.load();
@@ -251,7 +252,17 @@ function releaseFinishedPreview(){
 }
 function showFinishedExport(file){
   finishedPreviewURL=URL.createObjectURL(file);
-  $('finishedPreview').src=finishedPreviewURL;
+  const player=$('finishedPreview'),expected=total(),notice=$('durationNotice');
+  const retry=$('qualityEngine').value==='realtime'&&+$('motionQuality').value>720?
+    'Skús HD 720p pri 30 FPS.':'Skontroluj obraz a zvuk pred zdieľaním.';
+  notice.hidden=true;
+  player.ondurationchange=()=>{
+    const actual=player.duration;
+    if(!Number.isFinite(actual)||actual<=0)return;
+    notice.hidden=Math.abs(actual-expected)<=.5;
+    if(!notice.hidden)notice.textContent='Video má '+actual.toFixed(1)+' s, projekt má '+expected.toFixed(1)+' s. '+retry;
+  };
+  player.src=finishedPreviewURL;
   $('finishedName').textContent=file.name+' · '+(file.size/1048576).toFixed(1)+' MB';
   $('finishedLocation').textContent=finishedSaved?
     'Kópia uložená vo Flowcute → Hotové videá na tomto zariadení.':
