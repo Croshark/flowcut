@@ -65,9 +65,9 @@
       }
       return references.get(file);
     }
-    const audio=song=>song&&({...song,file:reference(song.file)});
-    const rows=projects.map(p=>({...p,music:audio(p.music),clips:p.clips.map(c=>
-      ({...c,file:reference(c.file),song:audio(c.song),retainedSound:audio(c.retainedSound)}))}));
+    const media=item=>item&&({...item,file:reference(item.file)});
+    const rows=projects.map(p=>({...p,music:media(p.music),broll:(p.broll||[]).map(media),clips:p.clips.map(c=>
+      ({...c,file:reference(c.file),song:media(c.song),retainedSound:media(c.retainedSound)}))}));
     const manifest=new TextEncoder().encode(JSON.stringify({assets,rows}));
     if(manifest.length>manifestLimit)throw Error('Záloha obsahuje príliš veľa metadát.');
     const header=new Uint8Array(headerSize);
@@ -148,13 +148,17 @@
       if(!Number.isInteger(i)||!files[i])throw Error('Záloha odkazuje na chýbajúci zdroj.');
       return files[i];
     };
-    const audio=song=>song&&({...song,file:source(song.file)});
+    const media=item=>item&&({...item,file:source(item.file)});
     const projects=rows.map(p=>{
       if(!p?.clips?.length||!Array.isArray(p.clips))throw Error('Záloha obsahuje neplatný projekt.');
-      return {...p,id:crypto.randomUUID(),draft:false,music:audio(p.music),clips:p.clips.map(c=>{
+      return {...p,id:crypto.randomUUID(),draft:false,music:media(p.music),broll:(p.broll||[]).map(item=>{
+        if(!['image','video'].includes(item?.kind)||![item.at,item.offset,item.length,item.duration].every(Number.isFinite)||
+          item.at<0||item.offset<0||item.length<=0)throw Error('Záloha obsahuje neplatné prekrytie.');
+        return media(item);
+      }),clips:p.clips.map(c=>{
         if(!['image','video'].includes(c?.kind)||![c.start,c.end,c.speed].every(Number.isFinite)||c.end<=c.start||c.speed<=0)
           throw Error('Záloha obsahuje neplatný klip.');
-        return {...c,file:source(c.file),song:audio(c.song),retainedSound:audio(c.retainedSound)};
+        return {...c,file:source(c.file),song:media(c.song),retainedSound:media(c.retainedSound)};
       })};
     });
     await store('readwrite',s=>{

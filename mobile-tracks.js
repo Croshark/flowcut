@@ -26,6 +26,8 @@
   k.onclick=()=>{lane=i;refresh()};
   $('mtKeys').append(k);return k;
  });
+ const overlayKey=studioNode('span','mt-broll-key','B-roll');
+ keys[2].before(overlayKey);
  function move(t){
   pos=Math.max(0,Math.min(t,+$('projectSeek').max));
   rail.style.transform='translate3d('+(-pos*scale)+'px,0,0)';
@@ -127,6 +129,9 @@
   const rows=lanes.map((name,i)=>{
    const row=studioNode('div','mt-row');row.dataset.lane=i;rail.append(row);return row;
   });
+  const overlay=studioNode('div','mt-broll');
+  rows[2].before(overlay);
+  if(typeof BrollUI!=='undefined')BrollUI.draw(overlay,scale);
   function block(i,p,a,b,name,muted=false){
    if(b<=a)return;
    const el=studioNode('div','mt-block'+(muted?' muted':''));
@@ -172,7 +177,7 @@
   if(drag)return;
   move(+$('projectSeek').value);controls();
   const plan=studioClipPlan(clips);
-  const sig=JSON.stringify([scale,music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.transition,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
+  const sig=JSON.stringify([scale,locked(),broll.map(item=>[item.id,item.at,item.offset,item.length,item.file.name]),music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.transition,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
   if(signature!==sig){signature=sig;draw(plan)}
   rail.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
   rail.querySelector('[data-lane="'+lane+'"] [data-index="'+idx+'"]')?.classList.add('active');

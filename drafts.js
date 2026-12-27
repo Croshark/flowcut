@@ -17,7 +17,7 @@ const Drafts=(()=>{
  document.body.append(prompt);
  const badge=$('draftState'),files=new WeakMap();
  let acknowledged='',seq=0,base='',written='',pending='',revision=0,timer,failed=false,writing=Promise.resolve(true),connection;
- const signature=p=>JSON.stringify([p.clips,p.music,p.musicSettings,p.name,p.caption,p.ratio,p.quality,p.proFps,p.proBitrate],(_,v)=>{
+ const signature=p=>JSON.stringify([p.clips,p.broll,p.music,p.musicSettings,p.name,p.caption,p.ratio,p.quality,p.proFps,p.proBitrate],(_,v)=>{
    if(!(v instanceof Blob))return v;
    if(!files.has(v))files.set(v,++seq);
    return files.get(v);

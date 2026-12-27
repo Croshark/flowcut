@@ -124,6 +124,7 @@ async function unavailableSource(){
     const song=c.noSong?null:c.song||music;
     if(song&&!files.has(song.file))files.set(song.file,{kind:'audio',label:'Hudba pri klipe '+(i+1)});
   });
+  for(const item of broll)if(!files.has(item.file))files.set(item.file,{kind:item.kind,label:'Prekrývací záber'});
   for(const [file,info] of files){
     if(motionCancelled)break;
     try{await probeSource(file)}catch{return {...info,file}}
@@ -201,6 +202,10 @@ $('recoverInput').onchange=async e=>{
     }
     if(c.song?.file===old)c.song={...c.song,file};
     if(c.retainedSound?.file===old)c.retainedSound={...c.retainedSound,file};
+  }
+  if(broll.some(item=>item.file===old)){
+    Broll.clearPreview();
+    broll=broll.map(item=>item.file===old?{...item,file}:item);
   }
   if(music?.file===old){music={...music,file};musicBuffer=null}
   $('result').classList.add('hidden');

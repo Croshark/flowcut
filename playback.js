@@ -66,6 +66,10 @@ const FlowPlayback=(()=>{
       view.plainList??=run.pictures.map(c=>c===view.c?view.plain:c);
       draw(view.plain,medium,local,false,run.target,view.plainList);
     }else draw(view.c,medium,local,false,run.target,run.pictures);
+    if(run.overlay){
+      run.overlay.draw(run.target,at);
+      if(run.target===canvas)updateFXMonitor();
+    }
     while(run.index+1<run.plan.length&&at>=run.plan[run.index].end-1e-9)run.index++;
     const slot=run.plan[run.index];
     run.update(slot,Math.max(0,at-slot.start),at);
@@ -173,6 +177,11 @@ const FlowPlayback=(()=>{
   // split shares one decoder, even when its parts have different visual grades.
   async function native(run){
     const {plan,at,end}=run;
+    if(run.overlays.length){
+      run.overlay=Broll.native(run.overlays,at,end,!!run.begin);
+      run.cleanup.push(()=>run.overlay.close());
+      await run.overlay.ready();check(run);
+    }
     const runs=FlowCuts.sources(plan,nativeOriginalLevel).filter(p=>p.end>at+1e-8&&p.start<end-1e-8);
     const songs=FlowCuts.songs(plan).filter(p=>p.end>at&&p.start<end&&!p.c.noSong&&(p.c.song||music));
     const players=[];
@@ -260,7 +269,7 @@ const FlowPlayback=(()=>{
     }
   }
 
-  async function play({t,list,plan=studioClipPlan(list),at=0,end=plan.at(-1).end,target=canvas,update,begin}){
+  async function play({t,list,plan=studioClipPlan(list),at=0,end=plan.at(-1).end,target=canvas,update,begin,overlays=[]}){
     assert(t);
     stop();
     if(end-at<1e-7)return;
@@ -296,11 +305,11 @@ const FlowPlayback=(()=>{
         await prepareFXPreview(first.c,startPos,t,target,pictures);assert(t);
       }else resetFX(first.c);
     }catch(error){if(cache)EffectPreview.idle(cache);throw error}
-    const make=()=>active={t,plan,pictures,views,at,end,begin,target,fps,update,cache,heavy,
+    const make=()=>active={t,plan,pictures,views,at,end,begin,target,fps,update,cache,heavy,overlays,
       index:Math.max(0,plan.findIndex(p=>p.end>at+1e-8)),nodes:new Set(),cleanup:[]};
     let run=make();
     try{
-      if(!begin&&window.VideoDecoder&&views.some(p=>p.c.kind==='video')&&plan.length>1){
+      if(!overlays.length&&!begin&&window.VideoDecoder&&views.some(p=>p.c.kind==='video')&&plan.length>1){
         try{await buffered(run);return}
         catch(e){
           check(run);
