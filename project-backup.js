@@ -10,7 +10,8 @@
     '<button data-backup="restore">Obnoviť projekty zo súboru</button>'+
     '<button data-backup="save" class="hidden">Uložiť ZIP do Súborov</button>'+
     '<a data-backup="download" class="hidden">Stiahnuť súbor .flowcut</a>'+
-    '<button data-backup="close">Zavrieť</button><input type="file" accept=".flowcut,.zip,application/zip,application/octet-stream" hidden>';
+    '<div id="backupRestored"></div>'+
+    '<button data-backup="close">Zavrieť</button><input type="file" hidden>';
   document.body.append(dialog);
   const control=name=>dialog.querySelector('[data-backup="'+name+'"]');
   const notice=dialog.querySelector('[role=status]'), input=dialog.querySelector('input');
@@ -108,16 +109,62 @@
     return new File([local,file,central,tail],file.name.replace(/\.flowcut$/,'.zip'),{type:'application/zip'});
   }
   async function unpack(file){
-    const bytes=await file.slice(0,30).arrayBuffer();
-    if(bytes.byteLength<30)return file;
-    const header=new DataView(bytes);
-    if(header.getUint32(0,true)!==0x04034b50)return file;
-    if(header.getUint16(6,true)!==0||header.getUint16(8,true)!==0)
+    const first=await file.slice(0,4).arrayBuffer();
+    if(first.byteLength!==4||new DataView(first).getUint32(0,true)!==0x04034b50)return file;
+    const tailOffset=Math.max(0,file.size-65557);
+    const last=new DataView(await file.slice(tailOffset).arrayBuffer());
+    let footer=-1;
+    for(let i=last.byteLength-22;i>=0;i--){
+      if(last.getUint32(i,true)===0x06054b50&&i+22+last.getUint16(i+20,true)===last.byteLength){
+        footer=i;break;
+      }
+    }
+    const incomplete=()=>Error('ZIP je neúplný alebo poškodený. Stiahni ho do Súborov znova z pôvodného miesta.');
+    if(footer<0)throw incomplete();
+    const count=last.getUint16(footer+10,true);
+    const size=last.getUint32(footer+12,true),offset=last.getUint32(footer+16,true);
+    if(last.getUint16(footer+4,true)||last.getUint16(footer+6,true)||count===0xffff||size>manifestLimit)
       throw Error('Rozbaľ ZIP v Súboroch a vyber súbor .flowcut.');
-    const start=30+header.getUint16(26,true)+header.getUint16(28,true);
-    const size=header.getUint32(18,true);
-    if(!size||start+size>file.size)throw Error('ZIP je neúplný.');
-    return file.slice(start,start+size);
+    if(offset+size>tailOffset+footer)throw incomplete();
+    const directory=await file.slice(offset,offset+size).arrayBuffer();
+    const view=new DataView(directory), entries=[];
+    for(let pos=0,i=0;i<count;i++){
+      if(pos+46>size||view.getUint32(pos,true)!==0x02014b50)throw incomplete();
+      const names=view.getUint16(pos+28,true),extra=view.getUint16(pos+30,true),comment=view.getUint16(pos+32,true);
+      if(pos+46+names+extra+comment>size)throw incomplete();
+      const name=new TextDecoder().decode(new Uint8Array(directory,pos+46,names));
+      if(!name.startsWith('__MACOSX/')&&!name.split('/').pop().startsWith('._')&&/\.flowcut$/i.test(name))
+        entries.push({flags:view.getUint16(pos+8,true),method:view.getUint16(pos+10,true),
+          packed:view.getUint32(pos+20,true),length:view.getUint32(pos+24,true),start:view.getUint32(pos+42,true)});
+      pos+=46+names+extra+comment;
+    }
+    if(entries.length!==1)throw Error(entries.length?'ZIP obsahuje viac záloh. Rozbaľ ho v Súboroch a vyber konkrétny .flowcut.':
+      'V ZIP sa nenašiel súbor .flowcut.');
+    const {flags,method,packed,length,start}=entries[0];
+    if(flags&1)throw Error('ZIP je chránený heslom. Rozbaľ ho v Súboroch a vyber .flowcut.');
+    const local=await file.slice(start,start+30).arrayBuffer(), header=new DataView(local);
+    if(local.byteLength!==30||header.getUint32(0,true)!==0x04034b50)throw incomplete();
+    const from=start+30+header.getUint16(26,true)+header.getUint16(28,true);
+    if(!length||from+packed>offset||(method===0&&packed!==length))throw incomplete();
+    const payload=file.slice(from,from+packed);
+    if(method===0)return payload;
+    let inflater;
+    try{if(method===8)inflater=new DecompressionStream('deflate-raw')}catch{}
+    if(!inflater)throw Error('Rozbaľ ZIP v Súboroch a vyber súbor .flowcut.');
+    notice.textContent='Rozbaľujem ZIP…';
+    const reader=payload.stream().pipeThrough(inflater).getReader(), parts=[];
+    let decoded=0;
+    try{
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        decoded+=value.byteLength;
+        if(decoded>length){await reader.cancel();throw incomplete()}
+        parts.push(value);
+      }
+    }finally{reader.releaseLock()}
+    if(decoded!==length)throw incomplete();
+    return new Blob(parts);
   }
   function reset(){
     backup=null;archive=null;
@@ -149,7 +196,7 @@
       return files[i];
     };
     const media=item=>item&&({...item,file:source(item.file)});
-    const projects=rows.map(p=>{
+    function project(p){
       if(!p?.clips?.length||!Array.isArray(p.clips))throw Error('Záloha obsahuje neplatný projekt.');
       return {...p,id:crypto.randomUUID(),draft:false,music:media(p.music),broll:(p.broll||[]).map(item=>{
         if(!['image','video'].includes(item?.kind)||![item.at,item.offset,item.length,item.duration].every(Number.isFinite)||
@@ -160,13 +207,24 @@
           throw Error('Záloha obsahuje neplatný klip.');
         return {...c,file:source(c.file),song:media(c.song),retainedSound:media(c.retainedSound)};
       })};
-    });
-    await store('readwrite',s=>{
-      let request;
-      for(const p of projects)request=s.add(p,'project:'+p.id);
-      return request;
-    });
-    return projects.length;
+    }
+    const restored=[],failed=[];
+    for(let i=0;i<rows.length;i++){
+      const row=rows[i];
+      notice.textContent='Obnovujem projekt '+(i+1)+' z '+rows.length+'…';
+      try{
+        const entry=project(row);
+        await store('readwrite',s=>s.add(entry,'project:'+entry.id));
+        restored.push(entry);
+      }catch(error){
+        const reason=error?.name==='QuotaExceededError'?'V úložisku Flowcutu už nie je dosť voľného miesta.':
+          error?.name==='NotReadableError'||error?.name==='NotFoundError'?
+            'Súbor sa nedá čítať. Najprv ho stiahni z iCloudu do zariadenia.':
+            error?.message||'Uloženie projektu zlyhalo.';
+        failed.push({name:row?.name||'Projekt '+(i+1),reason});
+      }
+    }
+    return {restored,failed};
   }
   scope.onchange=()=>{
     reset();
@@ -221,17 +279,36 @@
   control('restore').onclick=()=>{input.value='';input.click()};
   input.onchange=async()=>{
     if(working||!input.files[0])return;
+    $('backupRestored').replaceChildren();
     workingState(true);
     notice.textContent='Obnovujem projekty…';
     try{
-      const count=await restoreBackup(input.files[0]);
-      notice.textContent='Pridané projekty · '+count;
-      await cineRefresh();
-      if(studioProjectsDialog.open)await studioOpenProjects();
-    }catch(error){notice.textContent='Obnova zlyhala. '+error.message}
+      const {restored,failed}=await restoreBackup(input.files[0]);
+      const results=$('backupRestored');
+      notice.textContent=restored.length?'Pridané projekty · '+restored.length+(failed.length?' · Neobnovené '+failed.length:''):
+        'Z tejto zálohy sa nepodarilo obnoviť žiadny projekt.';
+      for(const row of restored){
+        const button=studioNode('button','', 'Otvoriť · '+(row.name||'Bez názvu'));
+        button.type='button';
+        button.onclick=()=>{
+          dialog.close();
+          if(studioProjectsDialog.open)studioProjectsDialog.close();
+          Drafts.resume(row);
+        };
+        results.append(button);
+      }
+      for(const error of failed)results.append(studioNode('p','smallnote',error.name+' · '+error.reason));
+      if(restored.length){
+        await cineRefresh();
+        if(studioProjectsDialog.open)await studioOpenProjects();
+      }
+    }catch(error){
+      notice.textContent='Obnova zlyhala. '+(['NotFoundError','NotReadableError'].includes(error?.name)?
+        'Súbor zatiaľ nie je dostupný. Stiahni ho v Súboroch do zariadenia a vyber znova.':error.message);
+    }
     finally{workingState(false)}
   };
   control('close').onclick=()=>dialog.close();
   dialog.addEventListener('cancel',e=>{if(working)e.preventDefault()});
-  dialog.addEventListener('close',reset);
+  dialog.addEventListener('close',()=>{reset();$('backupRestored').replaceChildren()});
 })();
