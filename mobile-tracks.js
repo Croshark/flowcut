@@ -10,6 +10,7 @@
  document.querySelector('.studio-preview-group .pro-tools').before(root);
  const master=studioNode('button','mt-master');
  root.append(master);
+ const levels=studioNode('div','mt-automation');root.append(levels);
  master.onclick=()=>{
   showTab('music');
   $('videoVol').scrollIntoView({block:'center',behavior:'smooth'});
@@ -55,6 +56,11 @@
   const transition=$('mtTransition');
   transition.hidden=lane!==2||clips.length<2;
   transition.onclick=()=>FlowTransitions.open(Math.max(1,idx));
+  levels.hidden=lane!==1&&lane!==3;
+  if(!levels.hidden&&typeof AudioTimeline!=='undefined'){
+   const key=lane===1?'musicPoints':'voicePoints';
+   if(levels.dataset.track!==key){levels.dataset.track=key;levels.replaceChildren(AudioTimeline.button(key))}
+  }
   master.hidden=lane!==3||!available||!music||c.song||c.noSong;
   master.textContent='Spoločná hlasitosť videí · '+musicSettings.videoVol+' %   ›';
   vol.hidden=$('mtPct').hidden=!audio||!available;
@@ -106,7 +112,7 @@
   const strip=studioNode('canvas'),data=buf.getChannelData(0);
   strip.width=Math.min(900,Math.ceil((b-a)*scale/3));strip.height=22;
   const g=strip.getContext('2d');g.fillStyle='white';
-  const from=c.song?c.songAge||0:a-(+musicSettings.musicAt||0);
+  const from=c.song?(c.songAge||0)+a-p.start-(c.songAt||0):a-(+musicSettings.musicAt||0);
   for(let i=0;i<strip.width;i++){
    let peak=0;
    for(let j=0;j<24;j++){
@@ -152,6 +158,9 @@
      return e.clientY>=row.top&&e.clientY<=row.bottom&&e.clientX>=bounds.left&&e.clientX<=bounds.right;
     }));
    }
+   if(i===1&&typeof AudioTimeline!=='undefined')AudioTimeline.bind(el,p,scale,e=>{
+    lane=1;studioSeek((e.clientX-rail.getBoundingClientRect().left)/scale);
+   });
    rows[i].append(el);
   }
   for(const p of plan){
@@ -159,7 +168,7 @@
    if(p.fx)block(0,p,...p.fx,fxDefinitions.find(f=>f.id===c.fxType)?.name||'Efekt');
    else block(0,p,a,b,'＋ Efekt',true);
    const level=c.songLevel??(c.song?musicDefaults.musicVol:musicSettings.musicVol);
-   if(!c.noSong&&c.song)block(1,p,a,b,c.song.file.name,!level);
+   if(!c.noSong&&c.song)block(1,p,a+(c.songAt||0),b,c.song.file.name,!level);
    else if(!c.noSong&&music){
     const range=audioBounds(music.duration,musicSettings),at=+musicSettings.musicAt||0;
     block(1,p,Math.max(a,at),musicSettings.musicLoop==='yes'?b:Math.min(b,at+range.b-range.a),music.file.name,!level);
@@ -169,6 +178,11 @@
     const v=c.sound==='off'?0:c.clipVolume??100;
     block(3,p,a,b,'Pôvodný zvuk · '+v+' %',!v);
    }
+  }
+  if(typeof AudioTimeline!=='undefined'){
+   const x=t=>t*scale+'px';
+   AudioTimeline.markers(rows[1],'musicPoints',x);
+   AudioTimeline.markers(rows[3],'voicePoints',x);
   }
   for(const p of plan.slice(1)){
    const marker=FlowTransitions.marker(p.index,p.c.transition);
@@ -184,7 +198,7 @@
   if(drag)return;
   move(+$('projectSeek').value);controls();
   const plan=studioClipPlan(clips);
-  const sig=JSON.stringify([scale,locked(),broll.map(item=>[item.id,item.at,item.offset,item.length,item.file.name]),music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.transition,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
+  const sig=JSON.stringify([scale,locked(),broll.map(item=>[item.id,item.at,item.offset,item.length,item.file.name]),music?.file.name,music?.file.lastModified,music?.file.size,!!musicBuffer,musicSettings,plan.map(({c,start,end,fx})=>[c.id,c.start,c.end,start,end,fx,c.fxType,c.transition,c.sound,c.clipVolume,c.noSong,c.song?.file.name,c.songLevel,c.songAge,c.songOffset,c.songAt,!!thumbs.get(c.id),trimFilmCache.get(c.file)?.filter(Boolean).length])]);
   if(signature!==sig){signature=sig;draw(plan)}
   rail.querySelectorAll('.active').forEach(el=>el.classList.remove('active'));
   rail.querySelector('[data-lane="'+lane+'"] [data-index="'+idx+'"]')?.classList.add('active');

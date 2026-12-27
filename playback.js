@@ -184,6 +184,9 @@ const FlowPlayback=(()=>{
     }
     const runs=FlowCuts.sources(plan,nativeOriginalLevel).filter(p=>p.end>at+1e-8&&p.start<end-1e-8);
     const songs=FlowCuts.songs(plan).filter(p=>p.end>at&&p.start<end&&!p.c.noSong&&(p.c.song||music));
+    const voiceBus=automationBus(ac,musicGain,musicSettings.voicePoints,at,end);
+    const musicBus=automationBus(ac,musicGain,musicSettings.musicPoints,at,end);
+    run.cleanup.push(()=>{voiceBus.close();musicBus.close()});
     const players=[];
     const prepare=async(i)=>{
       if(i>=runs.length)return;
@@ -196,7 +199,7 @@ const FlowPlayback=(()=>{
         const source=ac.createMediaElementSource(video);
         const level=ac.createGain();
         level.gain.value=0;
-        source.connect(level);level.connect(musicGain);
+        source.connect(level);level.connect(voiceBus.node);
         players[ix]={medium:video,level};
         run.cleanup.push(()=>{
           video.pause();source.disconnect();level.disconnect();
@@ -234,10 +237,11 @@ const FlowPlayback=(()=>{
       if(!i){
         present(run,run.views[vi],at,player.medium);
         start(run);lastDraw=0;
-        retained.forEach((r,j)=>keep(run,scheduleRetained(ac,musicGain,retainedBuffers[j],r,at,end,run.zero)));
+        voiceBus.schedule(run.zero);musicBus.schedule(run.zero);
+        retained.forEach((r,j)=>keep(run,scheduleRetained(ac,voiceBus.node,retainedBuffers[j],r,at,end,run.zero)));
         songs.forEach((s,j)=>{
           const a=Math.max(s.start,at),b=Math.min(end,s.end);
-          keep(run,scheduleSong(ac,musicGain,buffers[j],s,a-s.start,b-a,plan.at(-1).end,run.zero+(a-at)));
+          keep(run,scheduleSong(ac,musicBus.node,buffers[j],s,a-s.start,b-a,plan.at(-1).end,run.zero+(a-at)));
         });
       }else prepared[i+1]=preload(i+1);
       if(movie){

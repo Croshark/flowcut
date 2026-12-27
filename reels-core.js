@@ -68,7 +68,10 @@
   function segment(c, start, end, speed = c.speed) {
     const n = {...c, start, end, speed, reelSource: null};
     const shift = (start - c.start) / c.speed, ratio = c.speed / speed;
-    if(c.song)n.songAge=(c.songAge||0)+shift;
+    if(c.song){
+      n.songAge=(c.songAge||0)+Math.max(0,shift-(c.songAt||0));
+      if(c.songAt)n.songAt=Math.max(0,((c.songAt||0)-shift)*ratio);
+    }
     const d = length(n);
     const slice = (from, to) => {
       const a = Math.max(0, ((from || 0) - shift) * ratio);
@@ -97,10 +100,14 @@
     };
     const effectStart=retime(c.fxFrom || 0)-(c.fxAge || 0);
     const titleStart=retime(c.textFrom || 0)-(c.titleAge || 0);
+    const songStart=retime(c.songAt||0);
     let elapsed=0;
     return rates.map((rate,i) => {
       const n = segment(c, points[i], points[i+1], rate);
-      if(c.song)n.songAge=(c.songAge||0)+elapsed;
+      if(c.song){
+        n.songAge=(c.songAge||0)+Math.max(0,elapsed-songStart);
+        if(c.songAt)n.songAt=Math.max(0,songStart-elapsed);
+      }
       if (i) { n.transition = 'none'; n.clipFadeIn = 0; }
       if (i !== rates.length-1) n.clipFadeOut = 0;
       if (n.overlay) n.titleAge=Math.max(0,elapsed-titleStart);
@@ -286,9 +293,9 @@
   function linkSongs(slots){
     for(let i=1;i<slots.length;i++){
       const left=slots[i-1],right=slots[i],a=left.c,b=right.c;
-      if(!a.song||a.noSong||b.noSong||a.song.file!==b.song?.file||
+      if(!a.song||a.noSong||b.noSong||b.songAt||a.song.file!==b.song?.file||
         (a.songOffset||0)!==(b.songOffset||0)||(a.songLevel??70)!==(b.songLevel??70))continue;
-      if(Math.abs((a.songAge||0)+left.end-left.start-(b.songAge||0))<1e-5){
+      if(Math.abs((a.songAge||0)+left.end-left.start-(a.songAt||0)-(b.songAge||0))<1e-5){
         left.songContinues=true;right.songContinued=true;
       }
     }

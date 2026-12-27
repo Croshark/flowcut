@@ -81,7 +81,7 @@ async function assignSong(file){
  try{
   await audio();const buffer=await ac.decodeAudioData(await file.arrayBuffer());
   if(typeof WeakRef==='function')clipBuffers.set(file,new WeakRef(buffer));
-  c.song={file,duration:buffer.duration};c.noSong=false;c.songAge=0;c.songOffset=0;
+  c.song={file,duration:buffer.duration};c.noSong=false;c.songAge=0;c.songOffset=0;c.songAt=0;
   status('Skladba priradená ku klipu '+(idx+1)+'.');
  }catch(e){status('Skladbu sa nepodarilo načítať. Skús inú MP3.',true)}
  finally{busy=false;ui()}
@@ -90,7 +90,7 @@ uiEl('mixSong').onchange=e=>{
  const c=current(),id=e.target.value;if(!c||busy||playing||id==='own')return;
  const s=personalTracks.find(item=>item.id===id);
  if(s)return assignSong(new File([s.blob],s.name,{type:s.type||'audio/mpeg'}));
- checkpoint();delete c.song;delete c.songLevel;delete c.songAge;delete c.songOffset;c.noSong=id==='mute';ui();
+ checkpoint();delete c.song;delete c.songLevel;delete c.songAge;delete c.songOffset;delete c.songAt;c.noSong=id==='mute';ui();
 };
 uiEl('mixAdd').onclick=()=>uiEl('mixFile').click();
 uiEl('mixFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)assignSong(f)};
@@ -130,7 +130,7 @@ async function useVideoSound(video){
   }else{
    if(typeof WeakRef==='function')clipBuffers.set(file,new WeakRef(buffer));
    target.song={file,duration:buffer.duration};
-   target.noSong=false;target.songAge=0;target.songOffset=0;
+   target.noSong=false;target.songAge=0;target.songOffset=0;target.songAt=0;
   }
   $('result').classList.add('hidden');
   notice.textContent=forProject?'Zvuk bol pridaný ako spoločná stopa.':'Zvuk bol pridaný k vybranému záberu.';

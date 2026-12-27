@@ -78,11 +78,36 @@ async function extractVideoSound(video,progress,{allowSilent=false}={}){
   }finally{input.dispose()}
 }
 
+// Automation scales the existing mix without replacing clip gains or fades.
+// Points use project time and remain accurate when playback starts mid-project.
+function automationValue(points,time){
+  if(!points?.length)return 100;
+  const next=points.findIndex(point=>point.at>time);
+  if(next<0)return points.at(-1).level;
+  if(next===0)return points[0].level;
+  const a=points[next-1],b=points[next];
+  return a.level+(b.level-a.level)*(time-a.at)/(b.at-a.at);
+}
+function automationBus(context,destination,points,origin,end){
+  if(!points?.length)return {node:destination,schedule(){},close(){}};
+  const node=context.createGain();
+  node.gain.value=automationValue(points,origin)/100;
+  node.connect(destination);
+  return {node,schedule(when){
+    node.gain.setValueAtTime(automationValue(points,origin)/100,when);
+    for(const point of points){
+      if(point.at>origin&&point.at<end)
+        node.gain.linearRampToValueAtTime(point.level/100,when+point.at-origin);
+    }
+    node.gain.linearRampToValueAtTime(automationValue(points,end)/100,when+end-origin);
+  },close(){node.disconnect()}};
+}
+
 // The same time calculations drive realtime playback and the offline MP4 mix.
 function scheduleSong(context, destination, buffer, slot, from, length, totalLength, when) {
   const c=slot.c, own=!!c.song;
   if(!buffer || c.noSong || length<=0) return null;
-  const settings=own ? {...musicDefaults,musicOffset:c.songOffset||0,musicLoop:'yes',fadeIn:slot.songContinued?0:.025,fadeOut:slot.songContinues?0:.045} : musicSettings;
+  const settings=own ? {...musicDefaults,musicOffset:c.songOffset||0,musicAt:c.songAt||0,musicLoop:'yes',fadeIn:slot.songContinued?0:.025,fadeOut:slot.songContinues?0:.045} : musicSettings;
   const elapsed=own?from:slot.start+from;
   const {a,b}=audioBounds(buffer.duration,settings);
   const loop=settings.musicLoop==='yes', at=+settings.musicAt;
@@ -163,6 +188,9 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
   if(!Offline)throw Error('Zariadenie nepodporuje offline spracovanie zvuku.');
   if(duration>300)throw Error('PRO export so zvukom má zatiaľ limit 5 minút kvôli pamäti zariadenia.');
   const rate=48000,offline=new Offline(2,Math.max(1,Math.round(duration*rate)),rate);
+  const voiceBus=automationBus(offline,offline.destination,musicSettings.voicePoints,origin,end);
+  const musicBus=automationBus(offline,offline.destination,musicSettings.musicPoints,origin,end);
+  voiceBus.schedule(0);musicBus.schedule(0);
   for(const slot of pieces){
     const c=slot.c,track=tracks.get(c.file);
     if(!track)continue;
@@ -173,7 +201,7 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
     const a=first+Math.max(0,origin-slot.start)*c.speed;
     const b=Math.min(base+c.end,first+(end-slot.start)*c.speed);
     const sink=new M.AudioBufferSink(track);
-    const level=sourceEnvelope(offline,offline.destination,slot,whole,origin);
+    const level=sourceEnvelope(offline,voiceBus.node,slot,whole,origin);
     for await(const chunk of sink.buffers(Math.max(0,a-.12),b)){
       assert(t);
       const from=Math.max(a,chunk.timestamp),to=Math.min(b,chunk.timestamp+chunk.buffer.duration);
@@ -189,7 +217,7 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
   if(retained.length&&!ac)await audio();
   for(const run of retained){
     const buffer=await retainedBuffer(run.sound);assert(t);
-    scheduleRetained(offline,offline.destination,buffer,run,origin,end,0);
+    scheduleRetained(offline,voiceBus.node,buffer,run,origin,end,0);
   }
   if(songs.length){
     if(!ac)await audio();
@@ -197,7 +225,7 @@ async function precisionAudio(M,plan,inputs,duration,t,origin=0){
     for(const slot of songs){
       const buffer=slot.c.song?await clipBuffer(slot.c):musicBuffer;assert(t);
       const from=Math.max(origin,slot.start);
-      scheduleSong(offline,offline.destination,buffer,slot,from-slot.start,
+      scheduleSong(offline,musicBus.node,buffer,slot,from-slot.start,
         Math.min(end,slot.end)-from,whole,from-origin);
     }
   }

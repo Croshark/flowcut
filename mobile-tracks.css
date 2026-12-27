@@ -94,3 +94,15 @@ body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!import
 .broll-block .broll-handle[data-edge=end]{inset:0 0 0 auto;border-right:0;border-left:1px solid #81b9cb}
 .broll-handle::after{content:'';position:absolute;inset:28% 42%;border-radius:1px;background:#d3eff7}
 .broll-block .broll-caption{margin-inline:8px}
+.music-draggable{touch-action:pan-y;cursor:grab}
+#mobileTracks .mt-automation button{width:100%;margin-bottom:3px;color:#d7ff9a}
+#mobileTracks .automation-marker,.studio-track-rail .automation-marker{
+ position:absolute;z-index:3;top:1px;transform:translateX(-50%);width:22px;min-width:0;
+ height:21px;min-height:0;padding:0;border:1px solid #bae480;border-radius:6px;background:#22412c;color:#dbffab;font-size:12px
+}
+.studio-track-label .automation-open{margin-left:auto;font-size:9px;padding:3px 4px;min-height:23px}
+#audioAutomation{width:min(450px,calc(100% - 24px))}
+#audioAutomation input,#audioAutomation select{width:100%}
+#audioAutomation output{float:right;color:#c8f287}
+#audioAutomation [hidden]{display:none}
+#automationList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-top:8px}
