@@ -77,3 +77,20 @@ body.flow-has-clips:not(.studio-desktop) #fxVisibleStatus{padding:3px 8px!import
 .broll-block img{height:100%;width:26px;object-fit:cover;margin-right:4px;pointer-events:none}
 .broll-block span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
 .broll-row .studio-track-rail{min-height:36px}
+#brollPreview{display:block;width:100%;height:auto;max-height:160px;object-fit:contain;background:#101820;border-radius:8px}
+#brollPreview[hidden],#brollSourceControl[hidden]{display:none}
+#brollSourceTime{color:#83d8f1;float:right}
+#mobileTracks .broll-grip{
+ position:absolute;right:2px;bottom:2px;width:28px;min-width:0;height:26px;padding:0;
+ background:#122337;color:#b9eeff;border:1px solid #4587a3;touch-action:none
+}
+.broll-ghost{position:fixed;z-index:3000;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transform:translate(-50%,-115%);pointer-events:none;background:#142938;border:1px solid #4587a3;border-radius:7px;padding:5px 8px;color:#fff}
+.broll-ghost.ready{background:#1f5368;border-color:#a1e4ff}
+#mobileTracks .broll-block,.studio-track-rail .broll-block{padding-inline:0;cursor:grab}
+.broll-block .broll-handle{
+ position:absolute;inset:0 auto 0 0;width:min(28%,15px);background:#143749;
+ border-right:1px solid #81b9cb;pointer-events:auto;cursor:ew-resize
+}
+.broll-block .broll-handle[data-edge=end]{inset:0 0 0 auto;border-right:0;border-left:1px solid #81b9cb}
+.broll-handle::after{content:'';position:absolute;inset:28% 42%;border-radius:1px;background:#d3eff7}
+.broll-block .broll-caption{margin-inline:8px}

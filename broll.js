@@ -152,5 +152,5 @@ const Broll=(()=>{
    paint(target,media);
   },close:release};
  }
- return {preview,clearPreview,native,precision,activeAt,picturePlayer};
+ return {preview,clearPreview,native,precision,activeAt,picturePlayer,paint};
 })();

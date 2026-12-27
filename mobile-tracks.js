@@ -145,7 +145,14 @@
      if(src){const im=new Image();im.alt='';im.src=src;el.append(im)}
     }
    }else if(i===1)wave(el,p,a,b);
-   el.append(studioNode('span','',name));rows[i].append(el);
+   el.append(studioNode('span','',name));
+   if(i===2&&typeof BrollUI!=='undefined'){
+    el.append(BrollUI.grip(p.c,e=>(e.clientX-overlay.getBoundingClientRect().left)/scale,e=>{
+     const row=overlay.getBoundingClientRect(),bounds=area.getBoundingClientRect();
+     return e.clientY>=row.top&&e.clientY<=row.bottom&&e.clientX>=bounds.left&&e.clientX<=bounds.right;
+    }));
+   }
+   rows[i].append(el);
   }
   for(const p of plan){
    const {c,start:a,end:b}=p;
